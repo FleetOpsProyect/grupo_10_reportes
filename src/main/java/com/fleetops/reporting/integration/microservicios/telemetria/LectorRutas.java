@@ -1,8 +1,9 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.telemetria;
 
 import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.uso.CalculadorUso;
 import com.fleetops.reporting.application.kpi.uso.UsoPeriodo;
+import com.fleetops.reporting.integration.persistence.LectorProyeccion;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;

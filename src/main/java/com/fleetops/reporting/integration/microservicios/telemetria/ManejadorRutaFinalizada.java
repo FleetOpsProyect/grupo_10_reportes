@@ -1,5 +1,9 @@
-package com.fleetops.reporting.integration.messaging;
+package com.fleetops.reporting.integration.microservicios.telemetria;
 
+import com.fleetops.reporting.integration.messaging.CamposEvento;
+import com.fleetops.reporting.integration.messaging.ManejadorProyeccion;
+import com.fleetops.reporting.integration.messaging.MensajeInvalidoException;
+import com.fleetops.reporting.integration.messaging.SobreEvento;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;

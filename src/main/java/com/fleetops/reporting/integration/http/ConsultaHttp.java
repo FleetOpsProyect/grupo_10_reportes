@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Una llamada GET a un endpoint que ya existe en el Excel definitivo.
+ * Una llamada GET a un endpoint de otro microservicio.
  *
  * @param fuente          fuente a la que pertenece
  * @param id              identificador de la llamada dentro de la fuente

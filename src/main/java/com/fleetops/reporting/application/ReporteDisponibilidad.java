@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Respuesta de GET /reportes/disponibilidad (pestaña "Contrato de respuesta" del backlog).
+ * Respuesta de GET /reportes/disponibilidad (contrato de respuesta).
  * <p>
  * Todos los KPIs del contrato están siempre presentes. Empiezan en null y cada {@code CalculadorKpi} (HU-03 a
  * HU-09) llena los suyos; si su fuente no respondió, el KPI se queda en null (nunca 0 ni un valor estimado).

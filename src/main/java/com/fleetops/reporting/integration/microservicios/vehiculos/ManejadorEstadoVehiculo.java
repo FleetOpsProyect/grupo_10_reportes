@@ -1,5 +1,8 @@
-package com.fleetops.reporting.integration.messaging;
+package com.fleetops.reporting.integration.microservicios.vehiculos;
 
+import com.fleetops.reporting.integration.messaging.CamposEvento;
+import com.fleetops.reporting.integration.messaging.ManejadorProyeccion;
+import com.fleetops.reporting.integration.messaging.SobreEvento;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.slf4j.Logger;

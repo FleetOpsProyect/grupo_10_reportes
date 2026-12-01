@@ -95,6 +95,20 @@ class ConsumidorSqsTest {
     }
 
     @Test
+    void enLaColaFifoSePideDeAUnMensajeYEnLaEstandarDeAVarios() {
+        when(sqs.receiveMessage(any(ReceiveMessageRequest.class))).thenReturn(ReceiveMessageResponse.builder().build());
+
+        consumidor.leerUnaVez(consumidor.colas().get(0));
+        consumidor.leerUnaVez(consumidor.colas().get(1));
+
+        // Así un mensaje FIFO solo se recibe cuando el anterior de su grupo ya se borró: no gasta intentos sin procesarse
+        ArgumentCaptor<ReceiveMessageRequest> lecturas = ArgumentCaptor.forClass(ReceiveMessageRequest.class);
+        verify(sqs, org.mockito.Mockito.times(2)).receiveMessage(lecturas.capture());
+        assertThat(lecturas.getAllValues().get(0).maxNumberOfMessages()).isGreaterThan(1);
+        assertThat(lecturas.getAllValues().get(1).maxNumberOfMessages()).isEqualTo(1);
+    }
+
+    @Test
     void unErrorAlAplicarNoBorraElMensajeParaQueSqsLoReintente() {
         when(procesador.procesar(any())).thenThrow(new IllegalStateException("base caída"));
 

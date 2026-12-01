@@ -1,4 +1,4 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.vehiculos;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,15 +7,14 @@ import com.fleetops.reporting.PostgresDePrueba;
 import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.flota.FlotaPeriodo;
 import com.fleetops.reporting.application.kpi.flota.VehiculoFueraServicio;
-import com.fleetops.reporting.integration.messaging.ManejadorEstadoVehiculo;
+import com.fleetops.reporting.config.AliasResumen;
 import com.fleetops.reporting.integration.messaging.MensajeInvalidoException;
 import com.fleetops.reporting.integration.messaging.SobreEvento;
-import com.fleetops.reporting.config.AliasResumen;
-import java.util.List;
-import java.util.Map;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
