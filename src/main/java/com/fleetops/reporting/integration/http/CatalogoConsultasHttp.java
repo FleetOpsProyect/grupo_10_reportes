@@ -12,8 +12,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * Qué endpoints se llaman para un período (modelo híbrido, HU-02). Todos existen en el Excel definitivo; no se
- * le pide a ningún equipo un endpoint nuevo.
+ * Qué endpoints se llaman para un período (modelo híbrido, HU-02).
  * <ul>
  *   <li>Estado actual, siempre por HTTP (9 llamadas): Vehículos, Asignaciones, Mantenimiento, Telemetría,
  *       estado de Notificaciones y 4 de Documentación.</li>

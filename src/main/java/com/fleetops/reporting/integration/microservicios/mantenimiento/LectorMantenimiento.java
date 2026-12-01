@@ -1,9 +1,10 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.mantenimiento;
 
 import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.mantenimiento.CalculadorMantenimiento;
-import com.fleetops.reporting.application.kpi.mantenimiento.MantenimientoPeriodo;
 import com.fleetops.reporting.application.kpi.mantenimiento.MantenimientoPeriodo.VehiculoOrdenes;
+import com.fleetops.reporting.application.kpi.mantenimiento.MantenimientoPeriodo;
+import com.fleetops.reporting.integration.persistence.LectorProyeccion;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;

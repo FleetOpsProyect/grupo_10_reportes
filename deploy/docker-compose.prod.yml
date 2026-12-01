@@ -7,7 +7,7 @@
 # (API ~250 MB, cAdvisor ~60 MB, Caddy ~25 MB, node_exporter ~12 MB). La JVM usa el 60 % del límite de su
 # contenedor para el heap (JAVA_OPTS en el Dockerfile); el resto queda para metaspace, hilos y código compilado.
 #
-# Puertos (guía del dojo de monitoreo): ninguno es el de por defecto de su herramienta.
+# Puertos: ninguno es el de por defecto de su herramienta.
 # Prometheus y Grafana corren en local (monitoring/docker-compose.yml), no aquí.
 #   443/80 Caddy (HTTPS)               -> Security Group: abiertos; es la entrada pública a la API
 #   3010  API                          -> Security Group: cerrarlo cuando HTTPS funcione (Caddy la alcanza por la red interna)

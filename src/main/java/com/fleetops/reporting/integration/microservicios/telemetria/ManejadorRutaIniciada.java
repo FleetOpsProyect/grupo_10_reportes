@@ -1,5 +1,8 @@
-package com.fleetops.reporting.integration.messaging;
+package com.fleetops.reporting.integration.microservicios.telemetria;
 
+import com.fleetops.reporting.integration.messaging.CamposEvento;
+import com.fleetops.reporting.integration.messaging.ManejadorProyeccion;
+import com.fleetops.reporting.integration.messaging.SobreEvento;
 import java.time.ZoneOffset;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;

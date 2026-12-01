@@ -1,10 +1,11 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.combustible;
 
 import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.combustible.CalculadorCombustible;
-import com.fleetops.reporting.application.kpi.combustible.CombustiblePeriodo;
 import com.fleetops.reporting.application.kpi.combustible.CombustiblePeriodo.VehiculoAnomalias;
 import com.fleetops.reporting.application.kpi.combustible.CombustiblePeriodo.VehiculoCosto;
+import com.fleetops.reporting.application.kpi.combustible.CombustiblePeriodo;
+import com.fleetops.reporting.integration.persistence.LectorProyeccion;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.OffsetDateTime;

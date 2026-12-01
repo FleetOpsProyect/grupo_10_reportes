@@ -1,9 +1,10 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.incidentes;
 
 import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.incidentes.CalculadorIncidentes;
-import com.fleetops.reporting.application.kpi.incidentes.IncidentesPeriodo;
 import com.fleetops.reporting.application.kpi.incidentes.IncidentesPeriodo.VehiculoIncidentes;
+import com.fleetops.reporting.application.kpi.incidentes.IncidentesPeriodo;
+import com.fleetops.reporting.integration.persistence.LectorProyeccion;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;

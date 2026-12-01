@@ -28,7 +28,14 @@ src/main/java/com/fleetops/reporting
 ├── integration/
 │   ├── http/                 Catálogo de llamadas (9 o 12) y cliente HTTP de las fuentes
 │   ├── messaging/            Consumidor de las dos colas SQS, sobre del evento, idempotencia y DLQ
-│   └── persistence/          Base de lectura: eventos_procesados y, luego, las proyecciones
+│   ├── persistence/          Base de lectura: eventos_procesados y lectura de todas las proyecciones en una instantánea
+│   └── microservicios/       Un paquete por microservicio que publica eventos: su manejador y el lector de su proyección
+│       ├── vehiculos/        HU-03 · proyeccion_estado_vehiculo
+│       ├── mantenimiento/    HU-04 · proyeccion_mantenimiento
+│       ├── combustible/      HU-05 · proyeccion_combustible
+│       ├── telemetria/       HU-06 · proyeccion_rutas
+│       ├── incidentes/       HU-07 · proyeccion_incidentes
+│       └── notificaciones/   HU-08 · proyeccion_alertas
 └── config/                   Propiedades reporting.*, pools propios, cliente SQS y OpenAPI
 src/main/resources
 ├── application.yml           Configuración (variables de entorno o .env en local)
@@ -174,7 +181,7 @@ Antes de fusionar un PR se leen y atienden sus comentarios: se corrige lo que ap
 
 ## Observabilidad (Prometheus + Grafana)
 
-Sigue la guía del dojo de monitoreo: **en la EC2 solo corren los exporters**, que son livianos, y **Prometheus y Grafana corren en la máquina de quien monitorea**, que lee la EC2 por su IP (modelo pull). Así no se gasta memoria de producción en el monitoreo.
+**En la EC2 solo corren los exporters**, que son livianos, y **Prometheus y Grafana corren en la máquina de quien monitorea**, que lee la EC2 por su IP (modelo pull). Así no se gasta memoria de producción en el monitoreo.
 
 | Dónde | Servicio | Qué hace |
 |---|---|---|

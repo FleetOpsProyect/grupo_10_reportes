@@ -1,13 +1,12 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.incidentes;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fleetops.reporting.PostgresDePrueba;
 import com.fleetops.reporting.application.VentanaTiempo;
-import com.fleetops.reporting.application.kpi.incidentes.IncidentesPeriodo;
 import com.fleetops.reporting.application.kpi.incidentes.IncidentesPeriodo.VehiculoIncidentes;
-import com.fleetops.reporting.integration.messaging.ManejadorIncidente;
+import com.fleetops.reporting.application.kpi.incidentes.IncidentesPeriodo;
 import com.fleetops.reporting.integration.messaging.MensajeInvalidoException;
 import com.fleetops.reporting.integration.messaging.SobreEvento;
 import java.time.Instant;
