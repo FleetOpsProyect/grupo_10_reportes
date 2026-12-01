@@ -97,6 +97,23 @@ class ProyeccionRutasTest {
     }
 
     @Test
+    void unFinSinHoraDeInicioSeCompletaConElInicioQueLlegaDespues() {
+        finalizada.aplicar(new SobreEvento("f-r7", "RutaFinalizadaEvent", OffsetDateTime.parse("2026-11-10T09:00:00-05:00"),
+                "telemetria", null, json.readTree("""
+                        {"ruta_id":"r7","vehiculo_id":"V1","distancia_recorrida_km":15.0,"estado_ruta":"FINALIZADA",
+                         "hora_fin":"2026-11-10T09:00:00-05:00"}""")));
+        inicia("r7", "2026-11-10T08:30:00-05:00");
+
+        UsoPeriodo u = lector.leer(noviembre);
+
+        assertThat(jdbc.queryForObject("SELECT estado_ruta FROM proyeccion_rutas WHERE ruta_id = 'r7'", String.class))
+                .isEqualTo("FINALIZADA");
+        assertThat(u.rutasIniciadas()).isEqualTo(1);
+        assertThat(u.duracionPromedioMinutos()).isEqualTo(new BigDecimal("30.0"));
+        assertThat(u.kmRecorridos()).isEqualTo(new BigDecimal("15.00"));
+    }
+
+    @Test
     void unaDistanciaNegativaEsInvalida() {
         assertThatThrownBy(() -> termina("r5", "-3.0", "FINALIZADA", "2026-11-10T08:00:00-05:00", "2026-11-10T09:00:00-05:00"))
                 .isInstanceOf(MensajeInvalidoException.class);
