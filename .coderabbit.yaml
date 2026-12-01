@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Revisión automática de PR con CodeRabbit (gratis para repos públicos). Complementa a SonarCloud: Sonar mide reglas
+# estáticas y cobertura; CodeRabbit revisa la lógica del cambio. No bloquea el merge.
+language: es-ES
+tone_instructions: "Revisa en español, directo y concreto. Prioriza errores de lógica, datos mal formados, concurrencia y seguridad sobre estilo."
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # main es la rama por defecto; develop recibe los PR de las HU
+    base_branches:
+      - develop
+  path_filters:
+    - "!**/*.json"
+    - "!mvnw"
+    - "!mvnw.cmd"
+  path_instructions:
+    - path: "src/main/java/**/application/kpi/**"
+      instructions: >-
+        Cálculo de KPIs del contrato de respuesta. Regla del proyecto: si la fuente de un KPI no respondió o trajo un
+        dato mal formado, el KPI queda en null, nunca en 0 ni en un valor estimado. Revisa redondeos, divisiones por cero
+        y que los conteos sean enteros.
+    - path: "src/main/java/**/integration/messaging/**"
+      instructions: >-
+        Consumidores de eventos SNS→SQS. Deben ser idempotentes (event_id y claves únicas), tolerar eventos repetidos o
+        desordenados y lanzar MensajeInvalidoException ante campos obligatorios faltantes o con otro tipo.
+    - path: "src/main/java/**/integration/persistence/**"
+      instructions: >-
+        Lecturas de la base de lectura (PostgreSQL/Neon) para una ventana [inicio, fin). Revisa filtros de fechas,
+        agregaciones y que las lecturas usen el JdbcTemplate "jdbcLectura" con timeout.
+    - path: "src/main/resources/db/migration/**"
+      instructions: >-
+        Migraciones Flyway. Una migración ya aplicada nunca se edita; los cambios van en una migración nueva.
+    - path: "src/test/**"
+      instructions: >-
+        Pruebas JUnit 5. La cobertura de líneas debe mantenerse en 90 % o más (regla de JaCoCo en el pom).
+
+chat:
+  auto_reply: true

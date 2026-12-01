@@ -121,7 +121,6 @@ hotfix/*   ─────────────────────PR─�
 | `ci.yml` | PR hacia `develop`, o manual sobre `develop` | `mvn verify` (compilación, pruebas, JaCoCo) + análisis SonarQube. En el PR el Quality Gate bloquea el merge; la ejecución manual (*Actions → CI → Run workflow*) actualiza el Overview de `develop` en SonarCloud |
 | `pr-main.yml` | PR hacia `main` | Solo valida que el PR venga de `develop` o `hotfix/*` |
 | `deploy.yml` | Push a `main` (merge) o manual | Construye la imagen, la publica en GHCR (GitHub Packages) y la despliega en la EC2 por SSH junto con los exporters (node_exporter y cAdvisor); luego verifica `/readyz` |
-| `pr-agent.yml` | PR hacia `develop`, o comentario `/…` en un PR | Revisión con IA (Qodo PR-Agent + Gemini): `/review` y `/improve` automáticos al abrir el PR. No bloquea el merge |
 
 ### Protección de ramas (Settings → Branches)
 
@@ -135,8 +134,6 @@ hotfix/*   ─────────────────────PR─�
 | Nombre | Tipo | Para qué |
 |---|---|---|
 | `SONAR_TOKEN` | secret | Token de análisis de SonarQube Cloud |
-| `GEMINI_API_KEY` | secret | API key de Google AI Studio para Qodo PR-Agent |
-| `QODO_MODEL` | variable (opcional) | Modelo de Gemini para PR-Agent, por defecto `gemini/gemini-3.8-flash` (con `gemini/gemini-3.5-flash` de respaldo si el principal da 503) |
 
 **Del environment `production`** (Settings → Environments → `production`). Solo los ve el job de despliegue:
 
@@ -161,15 +158,15 @@ El proyecto es [FleetOpsProyect_grupo_10_reportes](https://sonarcloud.io/project
 
 Hay que desactivar el **Automatic Analysis** del proyecto (Administration → Analysis Method), porque el análisis lo hace el pipeline. Si quedan los dos activos, el análisis del CI falla.
 
-### Revisión con IA (Qodo PR-Agent)
+### Revisión con IA (CodeRabbit)
 
-[PR-Agent](https://github.com/the-pr-agent/pr-agent) corre como GitHub Action y usa **Gemini** de Google AI Studio. No reemplaza a SonarCloud: Sonar mide reglas estáticas y cobertura, y PR-Agent revisa la lógica del cambio y deja comentarios en español.
+[CodeRabbit](https://coderabbit.ai) es una GitHub App instalada en la organización, gratis para repos públicos. No reemplaza a SonarCloud: Sonar mide reglas estáticas y cobertura, y CodeRabbit revisa la lógica del cambio y deja comentarios en español. No bloquea el merge.
 
-- Al **abrir** un PR hacia `develop` publica automáticamente una revisión (`/review`) y sugerencias (`/improve`).
-- En cualquier PR se le pueden pedir cosas comentando: `/review`, `/improve`, `/describe` (escribe la descripción del PR) o `/ask "¿pregunta?"`.
-- Los comandos por comentario solo funcionan cuando `pr-agent.yml` ya está en `main`, porque GitHub ejecuta los workflows de comentarios desde la rama por defecto.
+- Revisa automáticamente cada PR hacia `develop` y vuelve a revisar con cada commit nuevo.
+- En un PR se le puede escribir: `@coderabbitai review` (revisar de nuevo), `@coderabbitai summary` o una pregunta en lenguaje natural.
+- La configuración está en `.coderabbit.yaml`: idioma, ramas y reglas por carpeta (KPIs en `null` si falla la fuente, idempotencia de los eventos, migraciones que no se editan).
 
-La API key se crea en [Google AI Studio → Get API key](https://aistudio.google.com/apikey) y va en el secreto `GEMINI_API_KEY`. Si Google cambia o retira el modelo, basta con definir la variable `QODO_MODEL` (por ejemplo `gemini/gemini-2.5-flash`).
+Antes de fusionar un PR se leen y atienden sus comentarios: se corrige lo que aplica y se responde lo que queda por diseño.
 
 ## Observabilidad (Prometheus + Grafana)
 
