@@ -162,7 +162,7 @@ Hay que desactivar el **Automatic Analysis** del proyecto (Administration → An
 
 [CodeRabbit](https://coderabbit.ai) es una GitHub App instalada en la organización, gratis para repos públicos. No reemplaza a SonarCloud: Sonar mide reglas estáticas y cobertura, y CodeRabbit revisa la lógica del cambio y deja comentarios en español. No bloquea el merge.
 
-- Revisa automáticamente cada PR hacia `develop` y vuelve a revisar con cada commit nuevo.
+- Revisa automáticamente cada PR hacia `develop` y los commits nuevos que se suban. Después de varios commits revisados en un mismo PR, CodeRabbit pausa la revisión automática (lo avisa en el PR); se reanuda comentando `@coderabbitai resume` o se pide una revisión puntual con `@coderabbitai review`.
 - En un PR se le puede escribir: `@coderabbitai review` (revisar de nuevo), `@coderabbitai summary` o una pregunta en lenguaje natural.
 - La configuración está en `.coderabbit.yaml`: idioma, ramas y reglas por carpeta (KPIs en `null` si falla la fuente, idempotencia de los eventos, migraciones que no se editan).
 
