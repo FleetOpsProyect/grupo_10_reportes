@@ -103,6 +103,9 @@ reporting:
         preventivo: PREVENTIVO, PREVENTIVE
         correctivo: CORRECTIVO, CORRECTIVE
         promedio: avg_repair_hours, promedio_horas_reparacion
+      telemetria:
+        distancia: distancia_total_km, total_distance_km
+        encurso: rutas_en_curso, routes_in_progress
   # Desde cuándo están activas las suscripciones (AAAA-MM-DD). Un rango que empieza antes sale por HTTP (respaldo).
   eventos-desde: ${REPORTES_EVENTOS_DESDE:}
   fuentes:
