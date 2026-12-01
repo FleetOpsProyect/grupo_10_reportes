@@ -108,7 +108,7 @@ Luego llena `DATABASE_*` con los datos de la rama `develop` de Neon. Después ti
 docker compose up --build
 ```
 
-La API queda en `http://localhost:3010` (salud en `/readyz`). Actuator (`/health` y `/metrics`) va en un puerto aparte, definido en `application.yml`.
+La API queda en `http://localhost:4297` (salud en `/readyz`). Actuator (`/health` y `/metrics`) va en un puerto aparte, definido en `application.yml`.
 
 ### Si no arranca
 
@@ -255,7 +255,7 @@ Si un contenedor pasa del 85–90 % de su límite, hay que subírselo. Si la RAM
 3. **Configurar el Security Group:**
    - puerto 22 (SSH) desde `0.0.0.0/0`, porque GitHub Actions entra desde IPs que cambian. Solo se accede con la llave `.pem`.
    - puertos 80 y 443 (Caddy) desde `0.0.0.0/0`: son la entrada pública con HTTPS. Caddy usa el 80 para obtener y renovar el certificado.
-   - puerto 3010 (API): cerrarlo cuando `https://reportes-ms.isroot.in/livez` responda. Caddy llega a la API por la red interna de Docker.
+   - puerto 4297 (API): cerrarlo cuando `https://reportes-ms.isroot.in/livez` responda. Caddy llega a la API por la red interna de Docker.
    - los puertos de monitoreo (métricas de la API, node_exporter y cAdvisor) solo desde las IPs del equipo (`/32`), nunca desde `0.0.0.0/0`. Grafana y Prometheus no corren en la EC2, así que no se abren.
 4. **Cargar los secretos del environment `production`** en GitHub (ver la tabla de arriba). El `.env` de la EC2 lo genera el deploy, no se crea a mano.
 5. **Rol IAM de la instancia** con `sqs:ReceiveMessage`, `sqs:DeleteMessage` y `sqs:GetQueueAttributes` sobre `reporting_queue` y `reporting_notifications_queue.fifo` (cuando se active el consumo de eventos).
