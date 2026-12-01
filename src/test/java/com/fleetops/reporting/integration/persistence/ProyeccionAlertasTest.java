@@ -104,6 +104,27 @@ class ProyeccionAlertasTest {
     }
 
     @Test
+    void unaAtencionAnteriorALaCreacionDejaElPromedioEnNull() {
+        creada("n1", "a1", "CRITICAL", "2026-11-10T10:00:00-05:00");
+        atendida("n1", "a1", "2026-11-10T09:00:00-05:00");
+        creada("n2", "a2", "INFO", "2026-11-10T10:00:00-05:00");
+        atendida("n2", "a2", "2026-11-10T10:20:00-05:00");
+
+        AlertasPeriodo a = lector.leer(noviembre);
+
+        assertThat(a.atencionGeneral()).isNull();
+        assertThat(a.atencionPorSeveridad()).containsEntry("CRITICAL", null).containsEntry("INFO", new BigDecimal("20.0"));
+    }
+
+    @Test
+    void unaAlertaCreadaSinSeveridadQuedaConClaveNull() {
+        evento("notification_created_event", """
+                {"notification_id":"n1","alert_id":"a1","type":"INCIDENT","created_at":"2026-11-10T10:00:00-05:00"}""");
+
+        assertThat(lector.leer(noviembre).alertasPorSeveridad()).containsEntry(null, 1L);
+    }
+
+    @Test
     void sinAlertasAtendidasElTiempoEsNull() {
         creada("n1", "a1", "INFO", "2026-11-10T10:00:00-05:00");
 

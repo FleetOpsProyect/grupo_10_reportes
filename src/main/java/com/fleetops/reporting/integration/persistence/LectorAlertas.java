@@ -39,7 +39,8 @@ public class LectorAlertas implements LectorProyeccion {
             GROUP BY severity""";
     /** GROUPING SETS: una fila por severidad y una fila general (grupo = 1) con el promedio de todas. */
     private static final String ATENCION = ALERTAS + """
-            SELECT severity, GROUPING(severity) AS grupo, avg(extract(epoch FROM atendida - creada) / 60) AS minutos
+            SELECT severity, GROUPING(severity) AS grupo, avg(extract(epoch FROM atendida - creada) / 60) AS minutos,
+                   min(extract(epoch FROM atendida - creada)) AS menor_segundos
             FROM alertas
             WHERE creada >= ? AND creada < ? AND atendida IS NOT NULL
             GROUP BY GROUPING SETS ((severity), ())""";
@@ -75,7 +76,8 @@ public class LectorAlertas implements LectorProyeccion {
         Map<String, BigDecimal> atencion = new HashMap<>();
         BigDecimal[] general = new BigDecimal[1];
         jdbc.query(ATENCION, rs -> {
-            BigDecimal minutos = escala(rs.getBigDecimal("minutos"));
+            // Una atención anterior a la creación es un dato inválido: ese promedio queda en null, no se publica negativo
+            BigDecimal minutos = rs.getDouble("menor_segundos") < 0 ? null : escala(rs.getBigDecimal("minutos"));
             if (rs.getInt("grupo") == 1) {
                 general[0] = minutos;
             } else {
