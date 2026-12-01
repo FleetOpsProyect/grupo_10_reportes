@@ -95,6 +95,14 @@ reporting:
         estados: por_estado, conteo_por_estado, conteoPorEstado, by_status, estados
         encurso: EN_CURSO, IN_PROGRESS
         pendiente: PENDIENTE, PENDING
+      mantenimiento:
+        por-estado: by_status, por_estado
+        por-tipo: by_type, por_tipo
+        pendiente: PROGRAMADO_PENDIENTE, PENDING, SCHEDULED
+        en-proceso: EN_PROCESO, IN_PROGRESS
+        preventivo: PREVENTIVO, PREVENTIVE
+        correctivo: CORRECTIVO, CORRECTIVE
+        promedio-horas: avg_repair_hours, promedio_horas_reparacion
   # Desde cuándo están activas las suscripciones (AAAA-MM-DD). Un rango que empieza antes sale por HTTP (respaldo).
   eventos-desde: ${REPORTES_EVENTOS_DESDE:}
   fuentes:

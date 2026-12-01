@@ -50,6 +50,7 @@ Cada paquete tiene un `package-info.java` que explica qué va ahí.
 - `X-Correlation-Id`, logs en JSON en producción, caché de reportes completos, métricas propias en `/metrics` y contrato OpenAPI en `/docs`.
 
 - **HU-03 · Flota:** disponibilidad de hoy desde `GET /vehiculos` y `GET /assignment/active` (los nombres de campos y estados del resumen están en `reporting.resumen.fuentes`), y tiempo disponible y top 5 fuera de servicio del período desde `vehicle_status_changed_event` (`proyeccion_estado_vehiculo`, con control de orden por `version_number`).
+- **HU-04 · Mantenimiento:** órdenes abiertas, preventivas y correctivas, porcentaje preventivo y tiempo medio de reparación desde `GET /maintenance`; completados del período por tipo y top 5 de vehículos desde `maintenance_completed_event` (`proyeccion_mantenimiento`).
 
 Cada HU de indicadores agrega un `CalculadorKpi` (cálculo), un `LectorProyeccion` (lectura del período) y un `ManejadorEvento` (consumo) con su migración. Los KPIs de las HU que todavía no están salen en `null`, y un evento sin manejador se manda a la DLQ en vez de perderse.
 
