@@ -61,14 +61,14 @@ public class CalculadorMantenimiento implements CalculadorKpi {
             return;
         }
         Optional<JsonNode> bloque = LectorResumen.bloque(cuerpo.get());
-        Optional<Map<String, Long>> porEstado = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(FUENTE, "por-estado")));
-        Optional<Map<String, Long>> porTipo = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(FUENTE, "por-tipo")));
+        Optional<Map<String, Long>> porEstado = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(FUENTE, "estados")));
+        Optional<Map<String, Long>> porTipo = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(FUENTE, "tipos")));
         if (porEstado.isEmpty() || porTipo.isEmpty()) {
             resultados.registrarFallo(Fuente.MANTENIMIENTO);
             return;
         }
         long abiertas = LectorResumen.sumar(porEstado.get(), alias.de(FUENTE, "pendiente"))
-                + LectorResumen.sumar(porEstado.get(), alias.de(FUENTE, "en-proceso"));
+                + LectorResumen.sumar(porEstado.get(), alias.de(FUENTE, "enproceso"));
         long preventivas = sumar(porTipo.get(), "preventivo");
         long correctivas = sumar(porTipo.get(), "correctivo");
         reporte.poner("ordenes_abiertas", abiertas);
@@ -78,7 +78,7 @@ public class CalculadorMantenimiento implements CalculadorKpi {
         reporte.poner("porcentaje_mantenimiento_preventivo", base == 0 ? null : Formato.porcentaje(preventivas, base, 2));
         // avg_repair_hours tal cual lo calcula Mantenimiento; si viene null o no viene, se responde null
         reporte.poner("tiempo_medio_reparacion_horas",
-                LectorResumen.numero(bloque.get(), alias.de(FUENTE, "promedio-horas")).orElse(null));
+                LectorResumen.numero(bloque.get(), alias.de(FUENTE, "promedio")).orElse(null));
     }
 
     private long sumar(Map<String, Long> conteos, String claveAlias) {

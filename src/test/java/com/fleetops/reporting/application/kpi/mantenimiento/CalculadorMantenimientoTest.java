@@ -18,13 +18,13 @@ import tools.jackson.databind.json.JsonMapper;
 class CalculadorMantenimientoTest {
 
     private static final AliasResumen ALIAS = AliasResumen.con(Map.of("mantenimiento", Map.of(
-            "por-estado", List.of("by_status"),
-            "por-tipo", List.of("by_type"),
+            "estados", List.of("by_status"),
+            "tipos", List.of("by_type"),
             "pendiente", List.of("PROGRAMADO_PENDIENTE"),
-            "en-proceso", List.of("EN_PROCESO"),
+            "enproceso", List.of("EN_PROCESO"),
             "preventivo", List.of("PREVENTIVO", "PREVENTIVE"),
             "correctivo", List.of("CORRECTIVO", "CORRECTIVE"),
-            "promedio-horas", List.of("avg_repair_hours"))));
+            "promedio", List.of("avg_repair_hours"))));
 
     private final JsonMapper json = JsonMapper.builder().build();
     private final CalculadorMantenimiento calculador = new CalculadorMantenimiento(ALIAS);
