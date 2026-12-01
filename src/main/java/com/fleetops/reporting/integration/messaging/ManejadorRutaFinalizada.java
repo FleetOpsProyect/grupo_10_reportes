@@ -2,7 +2,6 @@ package com.fleetops.reporting.integration.messaging;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,29 +16,12 @@ import tools.jackson.databind.JsonNode;
  * Si llega antes que el inicio, crea la fila completa. Acepta también route_finished_event y campos en inglés.
  */
 @Component
-public class ManejadorRutaFinalizada implements ManejadorEvento {
+public class ManejadorRutaFinalizada extends ManejadorProyeccion {
 
     private static final Set<String> ESTADOS = Set.of("FINALIZADA", "INTERRUMPIDA");
 
-    private final JdbcTemplate jdbc;
-
     public ManejadorRutaFinalizada(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    @Override
-    public String tipoEvento() {
-        return "RutaFinalizadaEvent";
-    }
-
-    @Override
-    public List<String> tiposEvento() {
-        return List.of("RutaFinalizadaEvent", "route_finished_event");
-    }
-
-    @Override
-    public String proyeccion() {
-        return "proyeccion_rutas";
+        super(jdbc, "proyeccion_rutas", "RutaFinalizadaEvent", "route_finished_event");
     }
 
     @Override
