@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 
 /** Beans técnicos del servicio. */
 @Configuration
-@EnableConfigurationProperties(ReportingProperties.class)
+@EnableConfigurationProperties({ReportingProperties.class, AliasResumen.class})
 public class ConfiguracionReportes {
 
     /** Hora de Colombia (GMT-5): con ella se calculan los rangos y fecha_generacion. */

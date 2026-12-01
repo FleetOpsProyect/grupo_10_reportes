@@ -31,6 +31,10 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  # Las consultas a la base de lectura no esperan más que el timeout de una fuente (HU-02, criterio 13)
+  jdbc:
+    template:
+      query-timeout: ${REPORTES_TIMEOUT_MS:3000}ms
 
 # Actuator va en un puerto aparte (18001), separado del de la API (3010): /health, /health/liveness,
 # /health/readiness y /metrics (Prometheus). En el Security Group ese puerto se abre solo a las IPs del equipo.
@@ -77,6 +81,23 @@ reporting:
     fallos: ${REPORTES_CB_FALLOS:5}
     espera: ${REPORTES_CB_ESPERA_S:30}s
   cache-ttl: ${REPORTES_CACHE_TTL_S:60}s
+  # Nombres de campos y estados de los bloques resumen/summary de cada fuente (HU-03, criterio 10). Se leen de
+  # aquí hasta que cada equipo confirme su JSON exacto; los estados se comparan sin distinguir mayúsculas.
+  # Se pueden cambiar por variable de entorno, por ejemplo REPORTING_RESUMEN_FUENTES_VEHICULOS_ACTIVO=ACTIVO.
+  resumen:
+    fuentes:
+      vehiculos:
+        total: total, total_vehiculos, total_elements
+        por-estado: por_estado, conteo_por_estado, conteoPorEstado, by_status, estados
+        activo: ACTIVO, ACTIVE
+        bloqueado: BLOQUEADO, BLOCKED
+        mantenimiento: EN_MANTENIMIENTO, IN_MAINTENANCE
+        inactivo-documentos: INACTIVO_DOCUMENTOS, INACTIVO_POR_DOCUMENTOS, INACTIVE_EXPIRED_DOCUMENTS
+        baja: DADO_DE_BAJA, BAJA, RETIRED, DECOMMISSIONED
+      asignaciones:
+        por-estado: por_estado, conteo_por_estado, conteoPorEstado, by_status, estados
+        en-curso: EN_CURSO, IN_PROGRESS
+        pendiente: PENDIENTE, PENDING
   # Desde cuándo están activas las suscripciones (AAAA-MM-DD). Un rango que empieza antes sale por HTTP (respaldo).
   eventos-desde: ${REPORTES_EVENTOS_DESDE:}
   fuentes:

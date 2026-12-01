@@ -1,0 +1,71 @@
+package com.fleetops.reporting.integration.messaging;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Lectura del objeto data de un evento. Un campo obligatorio que falta o tiene otro tipo convierte el mensaje en
+ * inválido (va a la DLQ sin reintentos); los campos desconocidos se ignoran (Tolerant Reader).
+ */
+public final class CamposEvento {
+
+    private CamposEvento() {
+    }
+
+    public static String texto(JsonNode data, String campo) {
+        JsonNode n = data.get(campo);
+        if (n == null || n.isNull() || !n.isValueNode() || n.asString().isBlank()) {
+            throw new MensajeInvalidoException("falta el campo " + campo);
+        }
+        return n.asString();
+    }
+
+    public static String textoOpcional(JsonNode data, String campo) {
+        JsonNode n = data.get(campo);
+        return n == null || n.isNull() || n.asString().isBlank() ? null : n.asString();
+    }
+
+    public static long entero(JsonNode data, String campo) {
+        JsonNode n = data.get(campo);
+        if (n == null || !n.isIntegralNumber()) {
+            throw new MensajeInvalidoException("el campo " + campo + " debe ser un entero");
+        }
+        return n.asLong();
+    }
+
+    public static boolean booleano(JsonNode data, String campo) {
+        JsonNode n = data.get(campo);
+        if (n == null || !n.isBoolean()) {
+            throw new MensajeInvalidoException("el campo " + campo + " debe ser true o false");
+        }
+        return n.asBoolean();
+    }
+
+    public static BigDecimal decimal(JsonNode data, String campo) {
+        JsonNode n = data.get(campo);
+        if (n == null || !n.isNumber()) {
+            throw new MensajeInvalidoException("el campo " + campo + " debe ser numérico");
+        }
+        return n.decimalValue();
+    }
+
+    public static BigDecimal decimalOpcional(JsonNode data, String campo) {
+        JsonNode n = data.get(campo);
+        return n == null || !n.isNumber() ? null : n.decimalValue();
+    }
+
+    public static OffsetDateTime fecha(JsonNode data, String campo) {
+        String valor = texto(data, campo);
+        try {
+            return OffsetDateTime.parse(valor);
+        } catch (DateTimeParseException e) {
+            throw new MensajeInvalidoException("el campo " + campo + " no es una fecha ISO 8601 con zona", e);
+        }
+    }
+
+    public static OffsetDateTime fechaOpcional(JsonNode data, String campo) {
+        return textoOpcional(data, campo) == null ? null : fecha(data, campo);
+    }
+}
