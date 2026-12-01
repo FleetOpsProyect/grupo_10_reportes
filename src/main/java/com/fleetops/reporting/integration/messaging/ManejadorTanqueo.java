@@ -10,22 +10,10 @@ import tools.jackson.databind.JsonNode;
  * fuel_record_id es único: un tanqueo nunca se suma dos veces.
  */
 @Component
-public class ManejadorTanqueo implements ManejadorEvento {
-
-    private final JdbcTemplate jdbc;
+public class ManejadorTanqueo extends ManejadorProyeccion {
 
     public ManejadorTanqueo(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    @Override
-    public String tipoEvento() {
-        return "fuel_record_registered_event";
-    }
-
-    @Override
-    public String proyeccion() {
-        return "proyeccion_combustible";
+        super(jdbc, "proyeccion_combustible", "fuel_record_registered_event");
     }
 
     @Override
