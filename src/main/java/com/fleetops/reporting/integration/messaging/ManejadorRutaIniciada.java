@@ -1,7 +1,6 @@
 package com.fleetops.reporting.integration.messaging;
 
 import java.time.ZoneOffset;
-import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -12,27 +11,10 @@ import tools.jackson.databind.JsonNode;
  * la ruta ya había llegado (desorden), no se toca.
  */
 @Component
-public class ManejadorRutaIniciada implements ManejadorEvento {
-
-    private final JdbcTemplate jdbc;
+public class ManejadorRutaIniciada extends ManejadorProyeccion {
 
     public ManejadorRutaIniciada(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    @Override
-    public String tipoEvento() {
-        return "RutaIniciadaEvent";
-    }
-
-    @Override
-    public List<String> tiposEvento() {
-        return List.of("RutaIniciadaEvent", "route_started_event");
-    }
-
-    @Override
-    public String proyeccion() {
-        return "proyeccion_rutas";
+        super(jdbc, "proyeccion_rutas", "RutaIniciadaEvent", "route_started_event");
     }
 
     @Override
