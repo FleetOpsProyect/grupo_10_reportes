@@ -62,4 +62,16 @@ class CalculadorDocumentosTest {
         assertThat(r.codigosNoDisponibles()).containsExactly("documentacion");
         assertThat(reporte.kpi("documentos_por_vencer_30d")).isNull();
     }
+
+    @Test
+    void unTotalQueSeDesbordaCuentaComoCaida() {
+        ResultadosFuentes r = completo();
+        registrar(r, Consultas.vencidos("VEHICLE"), "{\"total_elements\":9223372036854775807}");
+        registrar(r, Consultas.vencidos("DRIVER"), "{\"total_elements\":1}");
+
+        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(r.codigosNoDisponibles()).containsExactly("documentacion");
+        assertThat(reporte.kpi("documentos_vencidos")).isNull();
+    }
 }

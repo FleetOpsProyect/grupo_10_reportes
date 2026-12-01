@@ -45,7 +45,7 @@ public class CalculadorDocumentos implements CalculadorKpi {
         reporte.poner("documentos_vencidos", vencidos.get());
     }
 
-    /** {total, VEHICLE, DRIVER} a partir de total_elements de cada llamada; vacío si a alguna le falta el dato. */
+    /** {total, VEHICLE, DRIVER} a partir de total_elements de cada llamada; vacío si a alguna le falta el dato o la suma se desborda. */
     private static Optional<Map<String, Long>> conteos(ResultadosFuentes resultados, UnaryOperator<String> consulta) {
         Map<String, Long> salida = new LinkedHashMap<>();
         salida.put("total", 0L);
@@ -56,7 +56,12 @@ public class CalculadorDocumentos implements CalculadorKpi {
                 return Optional.empty();
             }
             salida.put(dueno, n.get());
-            salida.merge("total", n.get(), Long::sum);
+            try {
+                salida.merge("total", n.get(), Math::addExact);
+            } catch (ArithmeticException desborde) {
+                // Un total que no cabe en long es un dato inválido: no se publica un valor envuelto
+                return Optional.empty();
+            }
         }
         return Optional.of(salida);
     }
