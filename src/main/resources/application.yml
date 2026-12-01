@@ -77,6 +77,24 @@ reporting:
     fallos: ${REPORTES_CB_FALLOS:5}
     espera: ${REPORTES_CB_ESPERA_S:30}s
   cache-ttl: ${REPORTES_CACHE_TTL_S:60}s
+  # Nombres de campos y estados de los bloques resumen/summary de cada fuente (HU-03, criterio 10). Se leen de
+  # aquí hasta que cada equipo confirme su JSON exacto; los estados se comparan sin distinguir mayúsculas.
+  # Se pueden cambiar por variable de entorno, por ejemplo REPORTING_RESUMEN_FUENTES_VEHICULOS_ESTADOS=por_estado
+  # (por eso las claves son de una sola palabra: un guion o un guion bajo no se pueden expresar en la variable).
+  resumen:
+    fuentes:
+      vehiculos:
+        total: total, total_vehiculos, total_elements
+        estados: por_estado, conteo_por_estado, conteoPorEstado, by_status, estados
+        activo: ACTIVO, ACTIVE
+        bloqueado: BLOQUEADO, BLOCKED
+        mantenimiento: EN_MANTENIMIENTO, IN_MAINTENANCE
+        inactivodocumentos: INACTIVO_DOCUMENTOS, INACTIVO_POR_DOCUMENTOS, INACTIVE_EXPIRED_DOCUMENTS
+        baja: DADO_DE_BAJA, BAJA, RETIRED, DECOMMISSIONED
+      asignaciones:
+        estados: por_estado, conteo_por_estado, conteoPorEstado, by_status, estados
+        encurso: EN_CURSO, IN_PROGRESS
+        pendiente: PENDIENTE, PENDING
   # Desde cuándo están activas las suscripciones (AAAA-MM-DD). Un rango que empieza antes sale por HTTP (respaldo).
   eventos-desde: ${REPORTES_EVENTOS_DESDE:}
   fuentes:

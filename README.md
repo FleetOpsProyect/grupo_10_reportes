@@ -40,7 +40,7 @@ monitoring/                     Prometheus y Grafana para correr en local
 
 Cada paquete tiene un `package-info.java` que explica qué va ahí.
 
-## Qué está implementado (HU-01 y HU-02)
+## Qué está implementado
 
 - `GET /reportes/disponibilidad` con `rango` opcional (`HOY`, `SEMANA_ACTUAL`, `MES_ACTUAL`, `PERSONALIZADO` con `fecha_desde` y `fecha_hasta`), en hora de Colombia. La respuesta trae siempre todos los campos del contrato, más `periodo`, `fuentes_no_disponibles` y `fecha_generacion`.
 - Errores con el JSON común: 400 `RANGO_INVALIDO`, 405 `METODO_NO_PERMITIDO`, 503 `FUENTES_NO_DISPONIBLES` y 500 `ERROR_INTERNO` sin trazas.
@@ -49,7 +49,9 @@ Cada paquete tiene un `package-info.java` que explica qué va ahí.
 - Consumo de las dos colas con long polling, idempotencia por `event_id` en `eventos_procesados` y DLQ para mensajes inválidos.
 - `X-Correlation-Id`, logs en JSON en producción, caché de reportes completos, métricas propias en `/metrics` y contrato OpenAPI en `/docs`.
 
-**Lo que falta:** los cálculos de cada KPI (`CalculadorKpi`) y los manejadores de cada evento (`ManejadorEvento`) con sus tablas de proyección. Llegan con las HU-03 a HU-09. Mientras tanto los KPIs salen en `null`. Además, un evento sin manejador se manda a la DLQ en vez de perderse.
+- **HU-03 · Flota:** disponibilidad de hoy desde `GET /vehiculos` y `GET /assignment/active` (los nombres de campos y estados del resumen están en `reporting.resumen.fuentes`), y tiempo disponible y top 5 fuera de servicio del período desde `vehicle_status_changed_event` (`proyeccion_estado_vehiculo`, con control de orden por `version_number`).
+
+Cada HU de indicadores agrega un `CalculadorKpi` (cálculo), un `LectorProyeccion` (lectura del período) y un `ManejadorEvento` (consumo) con su migración. Los KPIs de las HU que todavía no están salen en `null`, y un evento sin manejador se manda a la DLQ en vez de perderse.
 
 ## Base de datos (Neon)
 
