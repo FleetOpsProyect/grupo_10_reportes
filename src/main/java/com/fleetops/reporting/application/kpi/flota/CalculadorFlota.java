@@ -66,7 +66,7 @@ public class CalculadorFlota implements CalculadorKpi {
         }
         Optional<JsonNode> bloque = LectorResumen.bloque(cuerpo.get());
         Optional<Double> total = bloque.flatMap(b -> LectorResumen.numero(b, alias.de(VEHICULOS, "total")));
-        Optional<Map<String, Long>> conteos = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(VEHICULOS, "por-estado")));
+        Optional<Map<String, Long>> conteos = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(VEHICULOS, "estados")));
         if (total.isEmpty() || conteos.isEmpty()) {
             resultados.registrarFallo(Fuente.VEHICULOS);
             return Optional.empty();
@@ -78,7 +78,7 @@ public class CalculadorFlota implements CalculadorKpi {
         reporte.poner("vehiculos_bloqueados", LectorResumen.sumar(c, alias.de(VEHICULOS, "bloqueado")));
         reporte.poner("vehiculos_en_mantenimiento", LectorResumen.sumar(c, alias.de(VEHICULOS, "mantenimiento")));
         reporte.poner("vehiculos_inactivos_por_documentos",
-                LectorResumen.sumar(c, alias.de(VEHICULOS, "inactivo-documentos")));
+                LectorResumen.sumar(c, alias.de(VEHICULOS, "inactivodocumentos")));
         reporte.poner("porcentaje_flota_operativa", Formato.porcentaje(activos, totalFlota, 1));
         return Optional.of(activos);
     }
@@ -90,12 +90,12 @@ public class CalculadorFlota implements CalculadorKpi {
             return Optional.empty();
         }
         Optional<Map<String, Long>> conteos = LectorResumen.bloque(cuerpo.get())
-                .flatMap(b -> LectorResumen.conteos(b, alias.de(ASIGNACIONES, "por-estado")));
+                .flatMap(b -> LectorResumen.conteos(b, alias.de(ASIGNACIONES, "estados")));
         if (conteos.isEmpty()) {
             resultados.registrarFallo(Fuente.ASIGNACIONES);
             return Optional.empty();
         }
-        long enCurso = LectorResumen.sumar(conteos.get(), alias.de(ASIGNACIONES, "en-curso"));
+        long enCurso = LectorResumen.sumar(conteos.get(), alias.de(ASIGNACIONES, "encurso"));
         reporte.poner("vehiculos_en_asignacion", enCurso);
         return Optional.of(enCurso);
     }

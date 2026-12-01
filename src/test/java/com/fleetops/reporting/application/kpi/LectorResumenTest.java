@@ -22,11 +22,11 @@ class LectorResumenTest {
 
     @Test
     void leeConteosComoObjetoSinDistinguirMayusculas() {
-        JsonNode bloque = json.readTree("{\"por_estado\":{\"activo\":10,\"BLOQUEADO\":2,\"nota\":\"x\"}}");
+        JsonNode bloque = json.readTree("{\"por_estado\":{\"activo\":10,\"BLOQUEADO\":2}}");
 
         Map<String, Long> conteos = LectorResumen.conteos(bloque, List.of("by_status", "por_estado")).orElseThrow();
 
-        assertThat(conteos).containsEntry("ACTIVO", 10L).containsEntry("BLOQUEADO", 2L).doesNotContainKey("NOTA");
+        assertThat(conteos).containsEntry("ACTIVO", 10L).containsEntry("BLOQUEADO", 2L);
         assertThat(LectorResumen.sumar(conteos, List.of("ACTIVO", "ACTIVE"))).isEqualTo(10);
         assertThat(LectorResumen.sumar(conteos, List.of("INEXISTENTE"))).isZero();
     }
@@ -39,6 +39,17 @@ class LectorResumenTest {
         Map<String, Long> conteos = LectorResumen.conteos(bloque, List.of("by_status")).orElseThrow();
 
         assertThat(conteos).containsEntry("EN_PROCESO", 3L).containsEntry("COMPLETADO", 7L);
+    }
+
+    @Test
+    void unConteoMalFormadoNoSeConvierteEnCero() {
+        assertThat(LectorResumen.conteos(json.readTree("{\"por_estado\":{\"ACTIVO\":\"138\"}}"), List.of("por_estado")))
+                .isEmpty();
+        assertThat(LectorResumen.conteos(json.readTree("{\"by_status\":[{\"status\":\"X\"}]}"), List.of("by_status")))
+                .isEmpty();
+        assertThat(LectorResumen.conteos(json.readTree("{\"por_estado\":\"ACTIVO\"}"), List.of("por_estado"))).isEmpty();
+        // Un objeto vacío sí es válido: no hay vehículos en ningún estado
+        assertThat(LectorResumen.conteos(json.readTree("{\"por_estado\":{}}"), List.of("por_estado"))).contains(Map.of());
     }
 
     @Test

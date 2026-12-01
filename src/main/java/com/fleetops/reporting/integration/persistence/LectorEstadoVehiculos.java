@@ -4,20 +4,32 @@ import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.flota.CalculadorFlota;
 import com.fleetops.reporting.application.kpi.flota.FlotaPeriodo;
 import com.fleetops.reporting.application.kpi.flota.TramoEstado;
+import com.fleetops.reporting.config.AliasResumen;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** HU-03 · Lee los tramos de estado que tocan la ventana y calcula el tiempo disponible y el top fuera de servicio. */
+/**
+ * HU-03 · Lee los tramos de estado que tocan la ventana y calcula el tiempo disponible y el top fuera de servicio.
+ * Los tramos en estado de baja no cuentan: un vehículo dado de baja ya no es parte de la flota (igual que en
+ * total_flota del estado actual).
+ */
 @Component
 public class LectorEstadoVehiculos implements LectorProyeccion {
 
     private final JdbcTemplate jdbc;
+    private final Set<String> estadosBaja;
 
-    public LectorEstadoVehiculos(JdbcTemplate jdbc) {
+    public LectorEstadoVehiculos(@Qualifier("jdbcLectura") JdbcTemplate jdbc, AliasResumen alias) {
         this.jdbc = jdbc;
+        this.estadosBaja = alias.de("vehiculos", "baja").stream().map(e -> e.toUpperCase(Locale.ROOT))
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
@@ -37,6 +49,9 @@ public class LectorEstadoVehiculos implements LectorProyeccion {
                             hasta == null ? null : hasta.toInstant());
                 },
                 ventana.fin().atOffset(ZoneOffset.UTC), ventana.inicio().atOffset(ZoneOffset.UTC));
-        return FlotaPeriodo.calcular(tramos, ventana);
+        List<TramoEstado> enFlota = tramos.stream()
+                .filter(t -> !estadosBaja.contains(t.estado().toUpperCase(Locale.ROOT)))
+                .toList();
+        return FlotaPeriodo.calcular(enFlota, ventana);
     }
 }

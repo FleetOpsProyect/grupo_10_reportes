@@ -10,6 +10,9 @@ import com.fleetops.reporting.application.kpi.flota.VehiculoFueraServicio;
 import com.fleetops.reporting.integration.messaging.ManejadorEstadoVehiculo;
 import com.fleetops.reporting.integration.messaging.MensajeInvalidoException;
 import com.fleetops.reporting.integration.messaging.SobreEvento;
+import com.fleetops.reporting.config.AliasResumen;
+import java.util.List;
+import java.util.Map;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -31,7 +34,7 @@ class ProyeccionEstadoVehiculoTest {
     void preparar() {
         jdbc = PostgresDePrueba.jdbcLimpio();
         manejador = new ManejadorEstadoVehiculo(jdbc);
-        lector = new LectorEstadoVehiculos(jdbc);
+        lector = new LectorEstadoVehiculos(jdbc, AliasResumen.con(Map.of("vehiculos", Map.of("baja", List.of("RETIRED")))));
     }
 
     private SobreEvento evento(String vehiculo, String estado, boolean asignable, long version, int hora) {
@@ -84,5 +87,29 @@ class ProyeccionEstadoVehiculoTest {
 
         assertThat(f.porcentajeTiempoDisponible()).isNull();
         assertThat(f.topFueraDeServicio()).isEmpty();
+    }
+
+    @Test
+    void unVehiculoDadoDeBajaDejaDeContarEnElPeriodo() {
+        manejador.aplicar(evento("V1", "ACTIVE", true, 1, 0));
+        manejador.aplicar(evento("V1", "RETIRED", false, 2, 5));
+
+        FlotaPeriodo f = lector.leer(new VentanaTiempo(T0, T0.plusSeconds(10 * 3600)));
+
+        // Solo cuentan las 5 h activas: la baja no es "tiempo fuera de servicio"
+        assertThat(f.porcentajeTiempoDisponible()).isEqualTo("100.0%");
+        assertThat(f.topFueraDeServicio()).isEmpty();
+    }
+
+    @Test
+    void unaVersionMayorConFechaAnteriorNoSolapaElHistorial() {
+        manejador.aplicar(evento("V1", "ACTIVE", true, 1, 4));
+        manejador.aplicar(evento("V1", "BLOCKED", false, 2, 1));  // fecha anterior al tramo vigente
+
+        FlotaPeriodo f = lector.leer(new VentanaTiempo(T0, T0.plusSeconds(10 * 3600)));
+
+        // El tramo ACTIVE queda en 0 h y BLOCKED arranca en la hora 4: 6 h fuera de servicio, sin solapes
+        assertThat(f.porcentajeTiempoDisponible()).isEqualTo("0.0%");
+        assertThat(f.topFueraDeServicio().getFirst().horas()).hasToString("6.0");
     }
 }
