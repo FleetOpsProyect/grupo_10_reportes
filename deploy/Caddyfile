@@ -1,0 +1,27 @@
+# Proxy inverso con HTTPS automático (Let's Encrypt) delante de la API.
+# El dominio sale de DOMINIO_API (.env de la EC2); si no está, usa el del despliegue actual.
+# Caddy pide y renueva el certificado solo: necesita los puertos 80 y 443 abiertos en el Security Group
+# y que el DNS del dominio apunte a la Elastic IP.
+{$DOMINIO_API:reportes-ms.isroot.in} {
+	encode zstd gzip
+
+	# Solo la API pública. Actuator (/health, /metrics) vive en otro puerto y no pasa por aquí.
+	reverse_proxy reporting-api:3010 {
+		# Caddy agrega X-Forwarded-For y X-Forwarded-Proto; el X-Correlation-Id viaja tal cual.
+		health_uri /livez
+		health_interval 30s
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
