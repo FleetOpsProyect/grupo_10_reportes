@@ -97,6 +97,12 @@ class ProyeccionRutasTest {
     }
 
     @Test
+    void unaDistanciaNegativaEsInvalida() {
+        assertThatThrownBy(() -> termina("r5", "-3.0", "FINALIZADA", "2026-11-10T08:00:00-05:00", "2026-11-10T09:00:00-05:00"))
+                .isInstanceOf(MensajeInvalidoException.class);
+    }
+
+    @Test
     void sinRutasLosConteosSonCeroYLaDuracionNull() {
         UsoPeriodo u = lector.leer(noviembre);
 
