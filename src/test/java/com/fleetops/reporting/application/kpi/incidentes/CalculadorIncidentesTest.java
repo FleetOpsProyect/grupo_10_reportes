@@ -75,6 +75,31 @@ class CalculadorIncidentesTest {
     }
 
     @Test
+    void unTotalPositivoSinDesgloseCuentaComoCaidaPeroUnTotalCeroEsValido() {
+        var periodo = PeriodoConsulta.sinRango();
+        ResultadosFuentes incompleto = new ResultadosFuentes();
+        incompleto.registrarExito(Fuente.INCIDENTES, Consultas.PERIODO,
+                json.readTree("{\"total\":15,\"summary\":{\"by_severity\":{}}}"));
+        var reporte = new ReporteDisponibilidad(periodo, "x");
+
+        calculador.calcular(incompleto, periodo, reporte);
+
+        assertThat(incompleto.codigosNoDisponibles()).containsExactly("incidentes");
+        assertThat(reporte.kpi("incidentes_total")).isNull();
+
+        ResultadosFuentes vacio = new ResultadosFuentes();
+        vacio.registrarExito(Fuente.INCIDENTES, Consultas.PERIODO,
+                json.readTree("{\"total\":0,\"summary\":{\"by_severity\":{}}}"));
+        var reporteVacio = new ReporteDisponibilidad(periodo, "x");
+
+        calculador.calcular(vacio, periodo, reporteVacio);
+
+        assertThat(vacio.codigosNoDisponibles()).isEmpty();
+        assertThat(reporteVacio.kpi("incidentes_total")).isEqualTo(0L);
+        assertThat(reporteVacio.kpi("incidentes_graves")).isEqualTo(0L);
+    }
+
+    @Test
     void unaRespuestaSinBySeverityCuentaComoCaida() {
         var periodo = PeriodoConsulta.sinRango();
         ResultadosFuentes r = new ResultadosFuentes();
