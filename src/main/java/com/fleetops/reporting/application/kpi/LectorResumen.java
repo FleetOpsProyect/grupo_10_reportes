@@ -1,0 +1,90 @@
+package com.fleetops.reporting.application.kpi;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Tolerant Reader de los bloques de resumen de las fuentes. Mientras los equipos confirman el JSON exacto
+ * (HU-03, criterio 10) acepta las variantes razonables y ignora los campos desconocidos:
+ * <ul>
+ *   <li>el bloque puede llamarse {@code summary} o {@code resumen};</li>
+ *   <li>un conteo por estado puede venir como objeto ({@code {"ACTIVO": 12}}) o como lista
+ *       ({@code [{"estado": "ACTIVO", "total": 12}]});</li>
+ *   <li>los nombres de estados se comparan sin distinguir mayúsculas.</li>
+ * </ul>
+ */
+public final class LectorResumen {
+
+    private static final List<String> BLOQUES = List.of("summary", "resumen");
+    private static final List<String> CLAVES_ITEM = List.of("estado", "status", "tipo", "type", "nombre", "name", "key");
+    private static final List<String> VALORES_ITEM = List.of("total", "count", "cantidad", "conteo", "value", "valor");
+
+    private LectorResumen() {
+    }
+
+    /** Bloque summary/resumen como objeto. */
+    public static Optional<JsonNode> bloque(JsonNode cuerpo) {
+        if (cuerpo == null) {
+            return Optional.empty();
+        }
+        return BLOQUES.stream().map(cuerpo::get).filter(n -> n != null && n.isObject()).findFirst();
+    }
+
+    /** Primer campo numérico encontrado entre los nombres dados. */
+    public static Optional<Double> numero(JsonNode nodo, List<String> nombres) {
+        if (nodo == null) {
+            return Optional.empty();
+        }
+        return nombres.stream().map(nodo::get).filter(n -> n != null && n.isNumber())
+                .map(JsonNode::asDouble).findFirst();
+    }
+
+    /** Conteos por clave (en mayúsculas) del primer campo encontrado entre los nombres dados. */
+    public static Optional<Map<String, Long>> conteos(JsonNode nodo, List<String> nombres) {
+        if (nodo == null) {
+            return Optional.empty();
+        }
+        for (String nombre : nombres) {
+            JsonNode campo = nodo.get(nombre);
+            if (campo == null) {
+                continue;
+            }
+            // Un conteo mal formado (por ejemplo {"ACTIVO": "138"}) no se convierte en 0: se descarta todo el campo,
+            // así la fuente cuenta como caída y sus KPIs quedan en null en vez de mostrar cifras falsas.
+            Map<String, Long> mapa = new HashMap<>();
+            if (campo.isObject()) {
+                for (Map.Entry<String, JsonNode> e : campo.properties()) {
+                    if (!e.getValue().isNumber()) {
+                        return Optional.empty();
+                    }
+                    mapa.merge(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asLong(), Long::sum);
+                }
+                return Optional.of(mapa);
+            }
+            if (campo.isArray()) {
+                for (JsonNode item : campo) {
+                    Optional<String> clave = CLAVES_ITEM.stream().map(item::get)
+                            .filter(n -> n != null && n.isString()).map(JsonNode::asString).findFirst();
+                    Optional<Double> valor = numero(item, VALORES_ITEM);
+                    if (clave.isEmpty() || valor.isEmpty()) {
+                        return Optional.empty();
+                    }
+                    mapa.merge(clave.get().toUpperCase(Locale.ROOT), valor.get().longValue(), Long::sum);
+                }
+                return Optional.of(mapa);
+            }
+            return Optional.empty();
+        }
+        return Optional.empty();
+    }
+
+    /** Suma los conteos de los estados que coinciden con alguno de los alias (0 si ninguno aparece). */
+    public static long sumar(Map<String, Long> conteos, List<String> alias) {
+        return alias.stream().map(a -> a.toUpperCase(Locale.ROOT)).distinct()
+                .mapToLong(a -> conteos.getOrDefault(a, 0L)).sum();
+    }
+}

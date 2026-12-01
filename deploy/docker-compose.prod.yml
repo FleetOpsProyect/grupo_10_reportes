@@ -4,16 +4,40 @@
 # La base de datos es la rama "production" de Neon (serverless): no hay contenedor de PostgreSQL en la EC2.
 #
 # Memoria (t3.small = 2 GiB): cada servicio tiene un límite según su consumo medido con "docker stats"
-# (API ~250 MB, cAdvisor ~60 MB, node_exporter ~12 MB). La JVM usa el 60 % del límite de su
+# (API ~250 MB, cAdvisor ~60 MB, Caddy ~25 MB, node_exporter ~12 MB). La JVM usa el 60 % del límite de su
 # contenedor para el heap (JAVA_OPTS en el Dockerfile); el resto queda para metaspace, hilos y código compilado.
 #
 # Puertos (guía del dojo de monitoreo): ninguno es el de por defecto de su herramienta.
 # Prometheus y Grafana corren en local (monitoring/docker-compose.yml), no aquí.
-#   3010  API                          -> Security Group: abierto (luego, solo el API Gateway)
+#   443/80 Caddy (HTTPS)               -> Security Group: abiertos; es la entrada pública a la API
+#   3010  API                          -> Security Group: cerrarlo cuando HTTPS funcione (Caddy la alcanza por la red interna)
 #   18001 Actuator (/metrics, /health) -> Security Group: solo IPs del equipo
 #   19100 node_exporter                -> Security Group: solo IPs del equipo
 #   18080 cAdvisor                     -> Security Group: solo IPs del equipo
 services:
+  # Entrada pública con HTTPS automático (Let's Encrypt). Ver deploy/Caddyfile.
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      DOMINIO_API: ${DOMINIO_API:-reportes-ms.isroot.in}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data       # certificados: no se pierden entre despliegues
+      - caddy-config:/config
+    depends_on:
+      - reporting-api
+    mem_limit: 96m
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   reporting-api:
     image: ${IMAGE}
     restart: unless-stopped
@@ -24,11 +48,7 @@ services:
       - "3010:3010"     # API
       - "18001:18001"   # Actuator: métricas y salud, separado de la API
     mem_limit: 640m
-    logging: &logs
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    logging: *logs
 
   # ---------------- Exporters (los lee el Prometheus local, ver monitoring/) ----------------
   # Prometheus y Grafana NO corren en la EC2: viven en la máquina de quien monitorea, para no gastar
@@ -72,3 +92,6 @@ services:
     mem_limit: 128m
     logging: *logs
 
+volumes:
+  caddy-data:
+  caddy-config:
