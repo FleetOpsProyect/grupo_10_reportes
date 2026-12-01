@@ -1,5 +1,6 @@
 package com.fleetops.reporting.integration.messaging;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Locale;
@@ -29,6 +30,10 @@ public class ManejadorRutaFinalizada extends ManejadorProyeccion {
         JsonNode d = evento.data();
         String estado = normalizarEstado(CamposEvento.texto(d, CamposEvento.campo(d, "estado_ruta", "route_status")));
         OffsetDateTime inicio = CamposEvento.fechaOpcional(d, CamposEvento.campo(d, "hora_inicio", "started_at"));
+        BigDecimal distancia = CamposEvento.decimal(d, CamposEvento.campo(d, "distancia_recorrida_km", "distance_km"));
+        if (distancia.signum() < 0) {
+            throw new MensajeInvalidoException("la distancia de la ruta no puede ser negativa: " + distancia);
+        }
         jdbc.update("""
                         INSERT INTO proyeccion_rutas (ruta_id, asignacion_id, vehiculo_id, hora_inicio, hora_fin,
                                                       distancia_km, estado_ruta)
@@ -44,7 +49,7 @@ public class ManejadorRutaFinalizada extends ManejadorProyeccion {
                 CamposEvento.texto(d, CamposEvento.campo(d, "vehiculo_id", "vehicle_id")),
                 inicio == null ? null : inicio.withOffsetSameInstant(ZoneOffset.UTC),
                 CamposEvento.fecha(d, CamposEvento.campo(d, "hora_fin", "finished_at")).withOffsetSameInstant(ZoneOffset.UTC),
-                CamposEvento.decimal(d, CamposEvento.campo(d, "distancia_recorrida_km", "distance_km")),
+                distancia,
                 estado);
     }
 
