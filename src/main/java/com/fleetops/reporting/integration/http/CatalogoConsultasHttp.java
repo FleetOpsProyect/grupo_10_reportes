@@ -2,6 +2,7 @@ package com.fleetops.reporting.integration.http;
 
 import com.fleetops.reporting.application.Fuente;
 import com.fleetops.reporting.application.PeriodoConsulta;
+import com.fleetops.reporting.application.fuentes.Consultas;
 import com.fleetops.reporting.application.fuentes.PuertoFuentesHttp;
 import com.fleetops.reporting.application.fuentes.SolicitudConsulta;
 import java.util.ArrayList;
@@ -23,9 +24,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class CatalogoConsultasHttp implements PuertoFuentesHttp {
 
-    public static final String ID_RESUMEN = "resumen";
-    public static final String ID_ESTADO = "estado";
-    public static final String ID_PERIODO = "periodo";
+    public static final String ID_RESUMEN = Consultas.RESUMEN;
+    public static final String ID_ESTADO = Consultas.ESTADO;
+    public static final String ID_PERIODO = Consultas.PERIODO;
+    /** Inicio y fin del día en hora de Colombia, para los filtros que piden fecha y hora ISO 8601 con offset. */
+    private static final String INICIO_DIA = "T00:00:00-05:00";
+    private static final String FIN_DIA = "T23:59:59-05:00";
 
     private static final List<String> BLOQUE_RESUMEN = List.of("summary", "resumen");
     private static final List<String> TOTAL_ELEMENTOS = List.of("total_elements");
@@ -56,16 +60,17 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
         consultas.add(new ConsultaHttp(Fuente.NOTIFICACIONES, ID_ESTADO, "/notifications/status", Map.of(),
                 List.of("critical_alerts_pending"), true));
         for (String dueno : List.of(VEHICULO, CONDUCTOR)) {
-            consultas.add(new ConsultaHttp(Fuente.DOCUMENTACION, "por_vencer_" + dueno, "/documents/expiring-soon",
+            consultas.add(new ConsultaHttp(Fuente.DOCUMENTACION, Consultas.porVencer(dueno), "/documents/expiring-soon",
                     parametros("days", "30", "owner_type", dueno, "page", "0", "size", "1"), TOTAL_ELEMENTOS, true));
-            consultas.add(new ConsultaHttp(Fuente.DOCUMENTACION, "vencidos_" + dueno, "/documents",
+            consultas.add(new ConsultaHttp(Fuente.DOCUMENTACION, Consultas.vencidos(dueno), "/documents",
                     parametros("status", "EXPIRED", "owner_type", dueno, "page", "0", "size", "1"), TOTAL_ELEMENTOS, true));
         }
         // Respaldo del período (HU-05, HU-07, HU-08) cuando no lo cubre la base de lectura
         if (!periodo.cubiertoPorEventos()) {
-            consultas.add(periodo(Fuente.INCIDENTES, "/incidents", "reported_from", "reported_to", periodo));
-            consultas.add(periodo(Fuente.COMBUSTIBLE, "/fuel_records", "date_from", "date_to", periodo));
-            consultas.add(periodo(Fuente.NOTIFICACIONES, "/notifications", "date_from", "date_to", periodo));
+            // Incidentes y Combustible filtran con fecha y hora ISO 8601 (-05:00); Notificaciones con AAAA-MM-DD
+            consultas.add(periodo(Fuente.INCIDENTES, "/incidents", "reported_from", "reported_to", periodo, true));
+            consultas.add(periodo(Fuente.COMBUSTIBLE, "/fuel_records", "date_from", "date_to", periodo, true));
+            consultas.add(periodo(Fuente.NOTIFICACIONES, "/notifications", "date_from", "date_to", periodo, false));
         }
         return consultas;
     }
@@ -75,11 +80,11 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
     }
 
     private static ConsultaHttp periodo(Fuente fuente, String ruta, String paramDesde, String paramHasta,
-                                        PeriodoConsulta periodo) {
+                                        PeriodoConsulta periodo, boolean conHora) {
         Map<String, String> parametros = parametros("page", "0", "size", "1");
         if (periodo.tieneRango()) {
-            parametros.put(paramDesde, periodo.fechaDesde().toString());
-            parametros.put(paramHasta, periodo.fechaHasta().toString());
+            parametros.put(paramDesde, periodo.fechaDesde() + (conHora ? INICIO_DIA : ""));
+            parametros.put(paramHasta, periodo.fechaHasta() + (conHora ? FIN_DIA : ""));
         }
         return new ConsultaHttp(fuente, ID_PERIODO, ruta, parametros, List.of("summary"), false);
     }
