@@ -95,26 +95,17 @@ class ConsumidorSqsTest {
     }
 
     @Test
-    void enLaColaFifoUnFalloDetieneLosSiguientesMensajesDelMismoGrupo() {
-        Message a1 = Message.builder().messageId("a1").receiptHandle("r-a1").body(VALIDO)
-                .attributes(Map.of(MessageSystemAttributeName.MESSAGE_GROUP_ID, "A")).build();
-        Message a2 = Message.builder().messageId("a2").receiptHandle("r-a2").body(VALIDO)
-                .attributes(Map.of(MessageSystemAttributeName.MESSAGE_GROUP_ID, "A")).build();
-        Message b1 = Message.builder().messageId("b1").receiptHandle("r-b1").body(VALIDO)
-                .attributes(Map.of(MessageSystemAttributeName.MESSAGE_GROUP_ID, "B")).build();
-        when(sqs.receiveMessage(any(ReceiveMessageRequest.class)))
-                .thenReturn(ReceiveMessageResponse.builder().messages(a1, a2, b1).build());
-        when(procesador.procesar(any()))
-                .thenThrow(new IllegalStateException("base caída"))
-                .thenReturn(ProcesadorEventos.Resultado.APLICADO);
+    void enLaColaFifoSePideDeAUnMensajeYEnLaEstandarDeAVarios() {
+        when(sqs.receiveMessage(any(ReceiveMessageRequest.class))).thenReturn(ReceiveMessageResponse.builder().build());
 
+        consumidor.leerUnaVez(consumidor.colas().get(0));
         consumidor.leerUnaVez(consumidor.colas().get(1));
 
-        // a1 falla, a2 no se procesa (mismo grupo) y b1 sí
-        verify(procesador, org.mockito.Mockito.times(2)).procesar(any());
-        ArgumentCaptor<DeleteMessageRequest> borrado = ArgumentCaptor.forClass(DeleteMessageRequest.class);
-        verify(sqs).deleteMessage(borrado.capture());
-        assertThat(borrado.getValue().receiptHandle()).isEqualTo("r-b1");
+        // Así un mensaje FIFO solo se recibe cuando el anterior de su grupo ya se borró: no gasta intentos sin procesarse
+        ArgumentCaptor<ReceiveMessageRequest> lecturas = ArgumentCaptor.forClass(ReceiveMessageRequest.class);
+        verify(sqs, org.mockito.Mockito.times(2)).receiveMessage(lecturas.capture());
+        assertThat(lecturas.getAllValues().get(0).maxNumberOfMessages()).isGreaterThan(1);
+        assertThat(lecturas.getAllValues().get(1).maxNumberOfMessages()).isEqualTo(1);
     }
 
     @Test

@@ -150,8 +150,9 @@ jobs:
             # IMAGE se toma del .env de esta carpeta (lo escribe el paso "Generar .env de producción")
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
-            # Caddy no se reinicia si solo cambió el Caddyfile montado: se recarga sin cortar conexiones
-            docker compose -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
+            # El Caddyfile se monta como archivo suelto: si scp lo reemplaza, el contenedor sigue viendo el anterior y un
+            # reload no basta. Se recrea Caddy para que lea el nuevo; los certificados viven en el volumen caddy-data.
+            docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy
             docker logout ghcr.io
             docker image prune -f
 
@@ -162,8 +163,19 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            cd ~/reporting
+            listo=false
             for i in $(seq 1 20); do
-              if curl -fsS http://localhost:3010/readyz > /dev/null; then echo "Servicio listo"; exit 0; fi
+              if curl -fsS http://localhost:4297/readyz > /dev/null; then listo=true; break; fi
               sleep 6
             done
-            echo "El servicio no respondió /readyz"; docker compose -f ~/reporting/docker-compose.prod.yml logs --tail=100 reporting-api; exit 1
+            if [ "$listo" != true ]; then
+              echo "El servicio no respondió /readyz"; docker compose -f docker-compose.prod.yml logs --tail=100 reporting-api; exit 1
+            fi
+            echo "Servicio listo"
+            # Caddy debe estar usando el upstream del puerto actual (su API de administración solo escucha dentro del contenedor)
+            for i in $(seq 1 10); do
+              if docker compose -f docker-compose.prod.yml exec -T caddy wget -qO- http://localhost:2019/config/ 2>/dev/null                   | grep -q 'reporting-api:4297'; then echo "Caddy apunta a reporting-api:4297"; exit 0; fi
+              sleep 3
+            done
+            echo "Caddy no tiene el upstream reporting-api:4297"; docker compose -f docker-compose.prod.yml logs --tail=50 caddy; exit 1
