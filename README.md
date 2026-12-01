@@ -108,7 +108,7 @@ Luego llena `DATABASE_*` con los datos de la rama `develop` de Neon. Después ti
 docker compose up --build
 ```
 
-La API queda en `http://localhost:4297` (salud en `/readyz`). Actuator (`/health` y `/metrics`) va en un puerto aparte, definido en `application.yml`.
+La API queda en `http://localhost:4297` (salud en `/readyz`). Si tu `.env` es de antes, cambia `SERVER_PORT=3010` por `SERVER_PORT=4297`. Actuator (`/health` y `/metrics`) va en un puerto aparte, definido en `application.yml`.
 
 ### Si no arranca
 
