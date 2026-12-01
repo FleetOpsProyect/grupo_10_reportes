@@ -4,7 +4,7 @@ import java.time.OffsetDateTime;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Sobre común de todos los eventos de FleetOps (Excel definitivo).
+ * Sobre común de todos los eventos de FleetOps.
  *
  * @param eventId       identificador único del evento (clave de idempotencia)
  * @param eventType     tipo, por ejemplo vehicle_status_changed_event

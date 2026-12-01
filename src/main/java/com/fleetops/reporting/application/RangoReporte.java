@@ -3,7 +3,7 @@ package com.fleetops.reporting.application;
 import java.util.Arrays;
 import java.util.Optional;
 
-/** Valores aceptados del parámetro {@code rango} (backlog HU-01, criterio 3). */
+/** Valores aceptados del parámetro {@code rango} (HU-01, criterio 3). */
 public enum RangoReporte {
     HOY, SEMANA_ACTUAL, MES_ACTUAL, PERSONALIZADO;
 

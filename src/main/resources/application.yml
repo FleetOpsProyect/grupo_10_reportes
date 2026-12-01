@@ -70,7 +70,7 @@ springdoc:
   swagger-ui:
     path: /docs
 
-# Parámetros propios del servicio (DAS v1.1 / backlog V3.0)
+# Parámetros propios del servicio
 reporting:
   timeout: ${REPORTES_TIMEOUT_MS:3000}ms
   circuit-breaker:
