@@ -11,7 +11,6 @@ import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
@@ -37,7 +36,8 @@ public class ProcesadorEventos {
                              MeterRegistry metricas, Clock reloj) {
         this.repositorio = repositorio;
         this.manejadores = manejadores.orderedStream()
-                .collect(Collectors.toUnmodifiableMap(ManejadorEvento::tipoEvento, Function.identity()));
+                .flatMap(m -> m.tiposEvento().stream().map(t -> Map.entry(t, m)))
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         this.metricas = metricas;
         this.reloj = reloj;
     }
