@@ -1,5 +1,5 @@
 #!/bin/bash
-# Crea en LocalStack la misma topología que en AWS (modelo híbrido, backlog V5.0).
+# Crea en LocalStack la misma topología que en AWS (modelo híbrido).
 # Cola estándar reporting_queue (+ DLQ):
 #   fleetops_vehicle_events     (Vehículos, G7):     vehicle_status_changed_event
 #   fleetops_route_events       (Telemetría, G6):    RutaIniciadaEvent, RutaFinalizadaEvent (topic por confirmar con G6;

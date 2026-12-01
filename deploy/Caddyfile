@@ -6,7 +6,7 @@
 	encode zstd gzip
 
 	# Solo la API pública. Actuator (/health, /metrics) vive en otro puerto y no pasa por aquí.
-	reverse_proxy reporting-api:3010 {
+	reverse_proxy reporting-api:4297 {
 		# Caddy agrega X-Forwarded-For y X-Forwarded-Proto; el X-Correlation-Id viaja tal cual.
 		health_uri /livez
 		health_interval 30s

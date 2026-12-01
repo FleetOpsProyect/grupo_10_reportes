@@ -104,13 +104,19 @@ public class ConsumidorSqs implements SmartLifecycle {
         List<Message> mensajes = sqs.receiveMessage(ReceiveMessageRequest.builder()
                 .queueUrl(cola.url())
                 .waitTimeSeconds(espera)
-                .maxNumberOfMessages(maxMensajes)
+                // En la cola FIFO se pide de a un mensaje: SQS solo entrega el siguiente de un grupo (notification_id)
+                // cuando el anterior se borró, así ningún mensaje se recibe (ni gasta un intento hacia la DLQ) sin
+                // haberse procesado, y el orden del grupo se conserva aunque uno falle.
+                .maxNumberOfMessages(cola.fifo() ? 1 : maxMensajes)
                 .messageSystemAttributeNames(MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT,
                         MessageSystemAttributeName.MESSAGE_GROUP_ID)
                 .build()).messages();
-        mensajes.forEach(m -> procesarMensaje(cola, m));
+        for (Message mensaje : mensajes) {
+            procesarMensaje(cola, mensaje);
+        }
     }
 
+    /** Procesa un mensaje; devuelve false si hay que reintentarlo (no se borró de la cola). */
     void procesarMensaje(ColaEventos cola, Message mensaje) {
         SobreEvento evento = null;
         try {

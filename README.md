@@ -28,7 +28,14 @@ src/main/java/com/fleetops/reporting
 ├── integration/
 │   ├── http/                 Catálogo de llamadas (9 o 12) y cliente HTTP de las fuentes
 │   ├── messaging/            Consumidor de las dos colas SQS, sobre del evento, idempotencia y DLQ
-│   └── persistence/          Base de lectura: eventos_procesados y, luego, las proyecciones
+│   ├── persistence/          Base de lectura: eventos_procesados y lectura de todas las proyecciones en una instantánea
+│   └── microservicios/       Un paquete por microservicio que publica eventos: su manejador y el lector de su proyección
+│       ├── vehiculos/        HU-03 · proyeccion_estado_vehiculo
+│       ├── mantenimiento/    HU-04 · proyeccion_mantenimiento
+│       ├── combustible/      HU-05 · proyeccion_combustible
+│       ├── telemetria/       HU-06 · proyeccion_rutas
+│       ├── incidentes/       HU-07 · proyeccion_incidentes
+│       └── notificaciones/   HU-08 · proyeccion_alertas
 └── config/                   Propiedades reporting.*, pools propios, cliente SQS y OpenAPI
 src/main/resources
 ├── application.yml           Configuración (variables de entorno o .env en local)
@@ -54,6 +61,8 @@ Cada paquete tiene un `package-info.java` que explica qué va ahí.
 - **HU-05 · Combustible:** costo, galones y registros anómalos del período desde `fuel_record_registered_event` (`proyeccion_combustible`), o desde el `summary` de `GET /fuel_records` como respaldo; top 5 por costo, rendimiento promedio y top 5 por anomalías siempre desde los eventos.
 - **HU-06 · Uso de la flota:** distancia total y rutas en curso desde `GET /rutas`, asignaciones pendientes desde `GET /assignment/active`; km del período, rutas iniciadas, finalizadas e interrumpidas y duración promedio desde `RutaIniciadaEvent` y `RutaFinalizadaEvent` de Telemetría (`proyeccion_rutas`). Reemplaza al evento de odómetro de Vehículos.
 - **HU-07 · Incidentes:** total, leves y graves del período desde `minor_`/`severe_incident_reported_event` (`proyeccion_incidentes`), o desde `total` y `summary.by_severity` de `GET /incidents` como respaldo; top 5 de vehículos siempre desde los eventos.
+- **HU-08 · Alertas:** alertas críticas pendientes, alertas por severidad y envíos de hoy desde `GET /notifications/status`; alertas y envíos del período desde los 4 eventos de la cola FIFO (`proyeccion_alertas`, una fila por notificación), o desde el `summary` de `GET /notifications` como respaldo; tiempo promedio de atención por `alert_id`, general y por severidad.
+- **HU-09 · Documentos:** por vencer en 30 días y vencidos, de vehículos y conductores, con 4 llamadas a Documentación (`total_elements`). Sin eventos en el MVP: "por vencer" depende de la fecha de hoy y G1 ya lo calcula.
 
 Cada HU de indicadores agrega un `CalculadorKpi` (cálculo), un `LectorProyeccion` (lectura del período) y un `ManejadorEvento` (consumo) con su migración. Los KPIs de las HU que todavía no están salen en `null`, y un evento sin manejador se manda a la DLQ en vez de perderse.
 
@@ -99,7 +108,7 @@ Luego llena `DATABASE_*` con los datos de la rama `develop` de Neon. Después ti
 docker compose up --build
 ```
 
-La API queda en `http://localhost:3010` (salud en `/readyz`). Actuator (`/health` y `/metrics`) va en un puerto aparte, definido en `application.yml`.
+La API queda en `http://localhost:4297` (salud en `/readyz`). Si tu `.env` es de antes, cambia `SERVER_PORT=3010` por `SERVER_PORT=4297`. Actuator (`/health` y `/metrics`) va en un puerto aparte, definido en `application.yml`.
 
 ### Si no arranca
 
@@ -172,7 +181,7 @@ Antes de fusionar un PR se leen y atienden sus comentarios: se corrige lo que ap
 
 ## Observabilidad (Prometheus + Grafana)
 
-Sigue la guía del dojo de monitoreo: **en la EC2 solo corren los exporters**, que son livianos, y **Prometheus y Grafana corren en la máquina de quien monitorea**, que lee la EC2 por su IP (modelo pull). Así no se gasta memoria de producción en el monitoreo.
+**En la EC2 solo corren los exporters**, que son livianos, y **Prometheus y Grafana corren en la máquina de quien monitorea**, que lee la EC2 por su IP (modelo pull). Así no se gasta memoria de producción en el monitoreo.
 
 | Dónde | Servicio | Qué hace |
 |---|---|---|
@@ -246,7 +255,7 @@ Si un contenedor pasa del 85–90 % de su límite, hay que subírselo. Si la RAM
 3. **Configurar el Security Group:**
    - puerto 22 (SSH) desde `0.0.0.0/0`, porque GitHub Actions entra desde IPs que cambian. Solo se accede con la llave `.pem`.
    - puertos 80 y 443 (Caddy) desde `0.0.0.0/0`: son la entrada pública con HTTPS. Caddy usa el 80 para obtener y renovar el certificado.
-   - puerto 3010 (API): cerrarlo cuando `https://reportes-ms.isroot.in/livez` responda. Caddy llega a la API por la red interna de Docker.
+   - puerto 4297 (API): cerrarlo cuando `https://reportes-ms.isroot.in/livez` responda. Caddy llega a la API por la red interna de Docker.
    - los puertos de monitoreo (métricas de la API, node_exporter y cAdvisor) solo desde las IPs del equipo (`/32`), nunca desde `0.0.0.0/0`. Grafana y Prometheus no corren en la EC2, así que no se abren.
 4. **Cargar los secretos del environment `production`** en GitHub (ver la tabla de arriba). El `.env` de la EC2 lo genera el deploy, no se crea a mano.
 5. **Rol IAM de la instancia** con `sqs:ReceiveMessage`, `sqs:DeleteMessage` y `sqs:GetQueueAttributes` sobre `reporting_queue` y `reporting_notifications_queue.fifo` (cuando se active el consumo de eventos).

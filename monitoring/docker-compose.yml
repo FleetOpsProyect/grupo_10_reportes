@@ -1,5 +1,5 @@
 # Monitoreo LOCAL: Prometheus y Grafana corren en tu máquina y leen los exporters de la EC2 por su IP
-# (modelo pull, como en el dojo). En la EC2 solo quedan la API y los exporters, para no gastar memoria.
+# (modelo pull). En la EC2 solo quedan la API y los exporters, para no gastar memoria.
 #
 # Uso (desde la raíz del repo):
 #   1. Copiar monitoring/objetivo/host.example.json a monitoring/objetivo/host.json y poner la IP de la EC2.

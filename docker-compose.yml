@@ -6,7 +6,7 @@ services:
   reporting-api:
     build: .
     ports:
-      - "3010:3010"     # API
+      - "4297:4297"     # API
       - "18001:18001"   # Actuator: /metrics y /health
     env_file: .env
     environment:
