@@ -75,6 +75,20 @@ class CalculadorAlertasTest {
     }
 
     @Test
+    void unaSeveridadOUnEstadoDeEnvioDesconocidoCuentaComoCaida() {
+        ResultadosFuentes r = resultados("""
+                {"critical_alerts_pending":3,"by_severity":{"INFO":1,"URGENTE":7},
+                 "deliveries":{"pending":2,"sent":115,"failed":3}}""");
+        var reporte = new ReporteDisponibilidad(CUBIERTO, "x");
+
+        calculador.calcular(r, CUBIERTO, reporte);
+
+        assertThat(r.codigosNoDisponibles()).containsExactly("notificaciones");
+        assertThat(reporte.kpi("alertas_por_severidad")).isNull();
+        assertThat(reporte.kpi("alertas_criticas_pendientes")).isNull();
+    }
+
+    @Test
     void unEstadoSinCriticalAlertsPendingCuentaComoCaida() {
         ResultadosFuentes r = resultados("{\"by_severity\":{},\"deliveries\":{}}");
         var reporte = new ReporteDisponibilidad(CUBIERTO, "x");

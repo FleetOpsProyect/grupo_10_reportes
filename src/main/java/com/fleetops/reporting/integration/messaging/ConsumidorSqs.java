@@ -2,8 +2,10 @@ package com.fleetops.reporting.integration.messaging;
 
 import com.fleetops.reporting.config.ReportingProperties;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -108,10 +110,22 @@ public class ConsumidorSqs implements SmartLifecycle {
                 .messageSystemAttributeNames(MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT,
                         MessageSystemAttributeName.MESSAGE_GROUP_ID)
                 .build()).messages();
-        mensajes.forEach(m -> procesarMensaje(cola, m));
+        // En la cola FIFO, si un mensaje de un grupo (notification_id) falla, los siguientes del mismo grupo en este
+        // lote no se procesan: quedan en la cola y SQS los vuelve a entregar después, en orden.
+        Set<String> gruposDetenidos = new HashSet<>();
+        for (Message mensaje : mensajes) {
+            String grupo = mensaje.attributes().get(MessageSystemAttributeName.MESSAGE_GROUP_ID);
+            if (cola.fifo() && grupo != null && gruposDetenidos.contains(grupo)) {
+                continue;
+            }
+            if (!procesarMensaje(cola, mensaje) && grupo != null) {
+                gruposDetenidos.add(grupo);
+            }
+        }
     }
 
-    void procesarMensaje(ColaEventos cola, Message mensaje) {
+    /** Procesa un mensaje; devuelve false si hay que reintentarlo (no se borró de la cola). */
+    boolean procesarMensaje(ColaEventos cola, Message mensaje) {
         SobreEvento evento = null;
         try {
             evento = lector.leer(mensaje.body());
@@ -125,6 +139,7 @@ public class ConsumidorSqs implements SmartLifecycle {
                     .addKeyValue("resultado", resultado.name())
                     .log("Evento {} {} ({})", evento.eventType(), resultado == ProcesadorEventos.Resultado.APLICADO
                             ? "aplicado" : "repetido, se ignora", evento.eventId());
+            return true;
         } catch (MensajeInvalidoException e) {
             log.atWarn()
                     .addKeyValue("event_id", evento == null ? null : evento.eventId())
@@ -132,12 +147,14 @@ public class ConsumidorSqs implements SmartLifecycle {
                     .log("Mensaje inválido en {}, va a la DLQ sin reintentos: {}", cola.nombre(), e.getMessage());
             enviarADlq(cola, mensaje, e.getMessage());
             borrar(cola, mensaje);
+            return true;
         } catch (RuntimeException e) {
             log.atError()
                     .addKeyValue("event_id", evento == null ? null : evento.eventId())
                     .addKeyValue("message_id", mensaje.messageId())
                     .addKeyValue("intento", mensaje.attributes().get(MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT))
                     .log("No se pudo aplicar el mensaje de {}; SQS lo reintentará: {}", cola.nombre(), e.getMessage());
+            return false;
         } finally {
             MDC.remove(MDC_CORRELACION);
         }

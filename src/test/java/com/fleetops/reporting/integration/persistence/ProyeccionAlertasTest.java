@@ -82,6 +82,28 @@ class ProyeccionAlertasTest {
     }
 
     @Test
+    void guardaLaAtencionMasAntiguaAunqueLlegueDespues() {
+        creada("n1", "a1", "CRITICAL", "2026-11-10T10:00:00-05:00");
+        atendida("n1", "a1", "2026-11-10T10:45:00-05:00");
+        atendida("n1", "a1", "2026-11-10T10:30:00-05:00");
+
+        assertThat(lector.leer(noviembre).atencionGeneral()).isEqualTo(new BigDecimal("30.0"));
+    }
+
+    @Test
+    void unaAlertaCuentaEnElMesDeSuPrimeraCreacion() {
+        // La alerta a1 se creó el 31 de octubre (n1) y tuvo otra notificación el 1 de noviembre (n2)
+        creada("n1", "a1", "WARNING", "2026-10-31T23:00:00-05:00");
+        creada("n2", "a1", "WARNING", "2026-11-01T01:00:00-05:00");
+
+        AlertasPeriodo a = lector.leer(noviembre);
+
+        assertThat(a.alertasPorSeveridad()).isEmpty();
+        // Los envíos sí se cuentan por notificación creada en la ventana
+        assertThat(a.envios()).containsEntry("PENDING", 1L);
+    }
+
+    @Test
     void sinAlertasAtendidasElTiempoEsNull() {
         creada("n1", "a1", "INFO", "2026-11-10T10:00:00-05:00");
 
