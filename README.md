@@ -52,6 +52,7 @@ Cada paquete tiene un `package-info.java` que explica qué va ahí.
 - **HU-03 · Flota:** disponibilidad de hoy desde `GET /vehiculos` y `GET /assignment/active` (los nombres de campos y estados del resumen están en `reporting.resumen.fuentes`), y tiempo disponible y top 5 fuera de servicio del período desde `vehicle_status_changed_event` (`proyeccion_estado_vehiculo`, con control de orden por `version_number`).
 - **HU-04 · Mantenimiento:** órdenes abiertas, preventivas y correctivas, porcentaje preventivo y tiempo medio de reparación desde `GET /maintenance`; completados del período por tipo y top 5 de vehículos desde `maintenance_completed_event` (`proyeccion_mantenimiento`).
 - **HU-05 · Combustible:** costo, galones y registros anómalos del período desde `fuel_record_registered_event` (`proyeccion_combustible`), o desde el `summary` de `GET /fuel_records` como respaldo; top 5 por costo, rendimiento promedio y top 5 por anomalías siempre desde los eventos.
+- **HU-06 · Uso de la flota:** distancia total y rutas en curso desde `GET /rutas`, asignaciones pendientes desde `GET /assignment/active`; km del período, rutas iniciadas, finalizadas e interrumpidas y duración promedio desde `RutaIniciadaEvent` y `RutaFinalizadaEvent` de Telemetría (`proyeccion_rutas`). Reemplaza al evento de odómetro de Vehículos.
 
 Cada HU de indicadores agrega un `CalculadorKpi` (cálculo), un `LectorProyeccion` (lectura del período) y un `ManejadorEvento` (consumo) con su migración. Los KPIs de las HU que todavía no están salen en `null`, y un evento sin manejador se manda a la DLQ en vez de perderse.
 
@@ -121,7 +122,6 @@ hotfix/*   ─────────────────────PR─�
 | `ci.yml` | PR hacia `develop`, o manual sobre `develop` | `mvn verify` (compilación, pruebas, JaCoCo) + análisis SonarQube. En el PR el Quality Gate bloquea el merge; la ejecución manual (*Actions → CI → Run workflow*) actualiza el Overview de `develop` en SonarCloud |
 | `pr-main.yml` | PR hacia `main` | Solo valida que el PR venga de `develop` o `hotfix/*` |
 | `deploy.yml` | Push a `main` (merge) o manual | Construye la imagen, la publica en GHCR (GitHub Packages) y la despliega en la EC2 por SSH junto con los exporters (node_exporter y cAdvisor); luego verifica `/readyz` |
-| `pr-agent.yml` | PR hacia `develop`, o comentario `/…` en un PR | Revisión con IA (Qodo PR-Agent + Gemini): `/review` y `/improve` automáticos al abrir el PR. No bloquea el merge |
 
 ### Protección de ramas (Settings → Branches)
 
@@ -135,8 +135,6 @@ hotfix/*   ─────────────────────PR─�
 | Nombre | Tipo | Para qué |
 |---|---|---|
 | `SONAR_TOKEN` | secret | Token de análisis de SonarQube Cloud |
-| `GEMINI_API_KEY` | secret | API key de Google AI Studio para Qodo PR-Agent |
-| `QODO_MODEL` | variable (opcional) | Modelo de Gemini para PR-Agent, por defecto `gemini/gemini-3.8-flash` (con `gemini/gemini-3.5-flash` de respaldo si el principal da 503) |
 
 **Del environment `production`** (Settings → Environments → `production`). Solo los ve el job de despliegue:
 
@@ -161,15 +159,15 @@ El proyecto es [FleetOpsProyect_grupo_10_reportes](https://sonarcloud.io/project
 
 Hay que desactivar el **Automatic Analysis** del proyecto (Administration → Analysis Method), porque el análisis lo hace el pipeline. Si quedan los dos activos, el análisis del CI falla.
 
-### Revisión con IA (Qodo PR-Agent)
+### Revisión con IA (CodeRabbit)
 
-[PR-Agent](https://github.com/the-pr-agent/pr-agent) corre como GitHub Action y usa **Gemini** de Google AI Studio. No reemplaza a SonarCloud: Sonar mide reglas estáticas y cobertura, y PR-Agent revisa la lógica del cambio y deja comentarios en español.
+[CodeRabbit](https://coderabbit.ai) es una GitHub App instalada en la organización, gratis para repos públicos. No reemplaza a SonarCloud: Sonar mide reglas estáticas y cobertura, y CodeRabbit revisa la lógica del cambio y deja comentarios en español. No bloquea el merge.
 
-- Al **abrir** un PR hacia `develop` publica automáticamente una revisión (`/review`) y sugerencias (`/improve`).
-- En cualquier PR se le pueden pedir cosas comentando: `/review`, `/improve`, `/describe` (escribe la descripción del PR) o `/ask "¿pregunta?"`.
-- Los comandos por comentario solo funcionan cuando `pr-agent.yml` ya está en `main`, porque GitHub ejecuta los workflows de comentarios desde la rama por defecto.
+- Revisa automáticamente cada PR hacia `develop` que no esté en borrador (un borrador se revisa cuando se marca como listo) y los commits nuevos que se suban. Después de varios commits revisados en un mismo PR, CodeRabbit pausa la revisión automática (lo avisa en el PR); se reanuda comentando `@coderabbitai resume` o se pide una revisión puntual con `@coderabbitai review`.
+- En un PR se le puede escribir: `@coderabbitai review` (revisa los commits que todavía no revisó; no repite los ya revisados), `@coderabbitai summary` o una pregunta en lenguaje natural.
+- La configuración está en `.coderabbit.yaml`: idioma, ramas y reglas por carpeta (KPIs en `null` si falla la fuente, idempotencia de los eventos, migraciones que no se editan).
 
-La API key se crea en [Google AI Studio → Get API key](https://aistudio.google.com/apikey) y va en el secreto `GEMINI_API_KEY`. Si Google cambia o retira el modelo, basta con definir la variable `QODO_MODEL` (por ejemplo `gemini/gemini-2.5-flash`).
+Antes de fusionar un PR se leen y atienden sus comentarios: se corrige lo que aplica y se responde lo que queda por diseño.
 
 ## Observabilidad (Prometheus + Grafana)
 

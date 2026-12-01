@@ -33,6 +33,7 @@ public final class ReporteDisponibilidad {
             "top_vehiculos_anomalias", "rendimiento_promedio_flota_km_gal",
             // HU-06 Uso de la flota
             "distancia_total_recorrida_km", "rutas_en_curso", "asignaciones_pendientes", "km_recorridos_periodo",
+            "rutas_periodo", "duracion_promedio_ruta_minutos",
             // HU-07 Incidentes
             "incidentes_total", "incidentes_leves", "incidentes_graves", "top_vehiculos_incidentes",
             // HU-08 Alertas
