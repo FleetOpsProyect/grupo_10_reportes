@@ -1,11 +1,10 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.combustible;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetops.reporting.PostgresDePrueba;
 import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.combustible.CombustiblePeriodo;
-import com.fleetops.reporting.integration.messaging.ManejadorTanqueo;
 import com.fleetops.reporting.integration.messaging.SobreEvento;
 import java.math.BigDecimal;
 import java.time.Instant;
