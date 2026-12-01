@@ -14,6 +14,16 @@ public final class CamposEvento {
     private CamposEvento() {
     }
 
+    /** El primero de los nombres que viene en data (para eventos que todavía no fijan español o inglés). */
+    public static String campo(JsonNode data, String... nombres) {
+        for (String nombre : nombres) {
+            if (data.has(nombre)) {
+                return nombre;
+            }
+        }
+        return nombres[0];
+    }
+
     public static String texto(JsonNode data, String campo) {
         JsonNode n = data.get(campo);
         if (n == null || n.isNull() || !n.isValueNode() || n.asString().isBlank()) {
