@@ -88,6 +88,7 @@ jobs:
           SQS_QUEUE_URL: ${{ vars.SQS_QUEUE_URL }}
           SQS_NOTIFICATIONS_QUEUE_URL: ${{ vars.SQS_NOTIFICATIONS_QUEUE_URL }}
           REPORTES_EVENTOS_DESDE: ${{ vars.REPORTES_EVENTOS_DESDE }}
+          DOMINIO_API: ${{ vars.DOMINIO_API }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           IMAGE: ${{ needs.imagen.outputs.image }}
         run: |
@@ -112,7 +113,7 @@ jobs:
                         REPORTES_TIMEOUT_MS REPORTES_CB_FALLOS REPORTES_CB_ESPERA_S REPORTES_CACHE_TTL_S REPORTES_EVENTOS_DESDE \
                         FUENTE_VEHICULOS_URL FUENTE_ASIGNACIONES_URL FUENTE_INCIDENTES_URL FUENTE_MANTENIMIENTO_URL \
                         FUENTE_COMBUSTIBLE_URL FUENTE_TELEMETRIA_URL FUENTE_NOTIFICACIONES_URL FUENTE_DOCUMENTACION_URL \
-                        SQS_ENABLED SQS_QUEUE_URL SQS_NOTIFICATIONS_QUEUE_URL AWS_REGION; do
+                        SQS_ENABLED SQS_QUEUE_URL SQS_NOTIFICATIONS_QUEUE_URL AWS_REGION DOMINIO_API; do
             if [ -n "${!nombre}" ]; then printf '%s=%s\n' "$nombre" "${!nombre}" >> deploy/.env; fi
           done
           echo "Variables escritas en .env: $(cut -d= -f1 deploy/.env | tr '\n' ' ')"
@@ -123,7 +124,7 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: deploy/docker-compose.prod.yml,deploy/.env
+          source: deploy/docker-compose.prod.yml,deploy/Caddyfile,deploy/.env
           target: ~/reporting
           strip_components: 1
 
@@ -149,6 +150,8 @@ jobs:
             # IMAGE se toma del .env de esta carpeta (lo escribe el paso "Generar .env de producción")
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            # Caddy no se reinicia si solo cambió el Caddyfile montado: se recarga sin cortar conexiones
+            docker compose -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
             docker logout ghcr.io
             docker image prune -f
 
