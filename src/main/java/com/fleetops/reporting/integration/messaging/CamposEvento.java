@@ -51,9 +51,16 @@ public final class CamposEvento {
         return n.decimalValue();
     }
 
+    /** null si no viene o viene null; si viene con otro tipo (por ejemplo "30.5" como texto), el mensaje es inválido. */
     public static BigDecimal decimalOpcional(JsonNode data, String campo) {
         JsonNode n = data.get(campo);
-        return n == null || !n.isNumber() ? null : n.decimalValue();
+        if (n == null || n.isNull()) {
+            return null;
+        }
+        if (!n.isNumber()) {
+            throw new MensajeInvalidoException("el campo " + campo + " debe ser numérico o null");
+        }
+        return n.decimalValue();
     }
 
     public static OffsetDateTime fecha(JsonNode data, String campo) {

@@ -48,6 +48,12 @@ class LectorResumenTest {
         assertThat(LectorResumen.conteos(json.readTree("{\"by_status\":[{\"status\":\"X\"}]}"), List.of("by_status")))
                 .isEmpty();
         assertThat(LectorResumen.conteos(json.readTree("{\"por_estado\":\"ACTIVO\"}"), List.of("por_estado"))).isEmpty();
+        // Un conteo con decimales tampoco es válido
+        assertThat(LectorResumen.conteos(json.readTree("{\"por_estado\":{\"ACTIVO\":1.9}}"), List.of("por_estado")))
+                .isEmpty();
+        assertThat(LectorResumen.entero(json.readTree("{\"n\":1.9}"), List.of("n"))).isEmpty();
+        assertThat(LectorResumen.entero(json.readTree("{\"n\":4.0}"), List.of("n"))).contains(4L);
+        assertThat(LectorResumen.entero(null, List.of("n"))).isEmpty();
         // Un objeto vacío sí es válido: no hay vehículos en ningún estado
         assertThat(LectorResumen.conteos(json.readTree("{\"por_estado\":{}}"), List.of("por_estado"))).contains(Map.of());
     }
