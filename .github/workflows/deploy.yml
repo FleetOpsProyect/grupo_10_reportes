@@ -173,9 +173,13 @@ jobs:
               echo "El servicio no respondió /readyz"; docker compose -f docker-compose.prod.yml logs --tail=100 reporting-api; exit 1
             fi
             echo "Servicio listo"
-            # Caddy debe estar usando el upstream del puerto actual (su API de administración solo escucha dentro del contenedor)
-            for i in $(seq 1 10); do
-              if docker compose -f docker-compose.prod.yml exec -T caddy wget -qO- http://localhost:2019/config/ 2>/dev/null                   | grep -q 'reporting-api:4297'; then echo "Caddy apunta a reporting-api:4297"; exit 0; fi
+            # La misma petición que hace un usuario: HTTPS por Caddy (certificado y upstream reporting-api:4297).
+            # --resolve la manda a esta máquina sin salir a internet. Caddy tarda unos segundos en marcar la API como sana.
+            dominio=$(grep '^DOMINIO_API=' .env | cut -d= -f2); dominio=${dominio:-reportes-ms.isroot.in}
+            for i in $(seq 1 20); do
+              if curl -fsS --resolve "$dominio:443:127.0.0.1" "https://$dominio/readyz" > /dev/null; then
+                echo "HTTPS por Caddy listo en $dominio"; exit 0
+              fi
               sleep 3
             done
-            echo "Caddy no tiene el upstream reporting-api:4297"; docker compose -f docker-compose.prod.yml logs --tail=50 caddy; exit 1
+            echo "Caddy no responde /readyz por HTTPS"; docker compose -f docker-compose.prod.yml logs --tail=50 caddy; exit 1
