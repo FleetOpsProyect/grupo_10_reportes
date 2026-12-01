@@ -100,6 +100,22 @@ class CalculadorIncidentesTest {
     }
 
     @Test
+    void unConteoNegativoCuentaComoCaida() {
+        var periodo = PeriodoConsulta.sinRango();
+        for (String cuerpo : new String[] {"{\"total\":-1,\"summary\":{\"by_severity\":{}}}",
+                "{\"total\":2,\"summary\":{\"by_severity\":{\"minor\":-1,\"severe\":3}}}"}) {
+            ResultadosFuentes r = new ResultadosFuentes();
+            r.registrarExito(Fuente.INCIDENTES, Consultas.PERIODO, json.readTree(cuerpo));
+            var reporte = new ReporteDisponibilidad(periodo, "x");
+
+            calculador.calcular(r, periodo, reporte);
+
+            assertThat(r.codigosNoDisponibles()).as(cuerpo).containsExactly("incidentes");
+            assertThat(reporte.kpi("incidentes_total")).as(cuerpo).isNull();
+        }
+    }
+
+    @Test
     void unaRespuestaSinBySeverityCuentaComoCaida() {
         var periodo = PeriodoConsulta.sinRango();
         ResultadosFuentes r = new ResultadosFuentes();
