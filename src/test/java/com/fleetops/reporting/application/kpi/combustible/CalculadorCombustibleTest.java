@@ -94,6 +94,20 @@ class CalculadorCombustibleTest {
     }
 
     @Test
+    void unConteoDeAnomaliasConDecimalesCuentaComoCaidaYNoSeTrunca() {
+        var periodo = PeriodoConsulta.sinRango();
+        var reporte = new ReporteDisponibilidad(periodo, "x");
+        ResultadosFuentes r = new ResultadosFuentes();
+        r.registrarExito(Fuente.COMBUSTIBLE, Consultas.PERIODO, json.readTree(
+                "{\"summary\":{\"total_cost\":100.0,\"total_gallons\":2.0,\"anomalous_records\":1.9}}"));
+
+        calculador.calcular(r, periodo, reporte);
+
+        assertThat(r.codigosNoDisponibles()).containsExactly("combustible");
+        assertThat(reporte.kpi("registros_consumo_anomalo")).isNull();
+    }
+
+    @Test
     void conLaBaseCaidaLosKpisDeEventosQuedanEnNull() {
         var reporte = new ReporteDisponibilidad(CUBIERTO, "x");
         ResultadosFuentes r = new ResultadosFuentes();
