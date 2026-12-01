@@ -1,10 +1,11 @@
-package com.fleetops.reporting.integration.persistence;
+package com.fleetops.reporting.integration.microservicios.vehiculos;
 
 import com.fleetops.reporting.application.VentanaTiempo;
 import com.fleetops.reporting.application.kpi.flota.CalculadorFlota;
 import com.fleetops.reporting.application.kpi.flota.FlotaPeriodo;
 import com.fleetops.reporting.application.kpi.flota.TramoEstado;
 import com.fleetops.reporting.config.AliasResumen;
+import com.fleetops.reporting.integration.persistence.LectorProyeccion;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;

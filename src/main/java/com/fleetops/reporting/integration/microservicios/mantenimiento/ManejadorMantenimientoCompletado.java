@@ -1,5 +1,9 @@
-package com.fleetops.reporting.integration.messaging;
+package com.fleetops.reporting.integration.microservicios.mantenimiento;
 
+import com.fleetops.reporting.integration.messaging.CamposEvento;
+import com.fleetops.reporting.integration.messaging.ManejadorProyeccion;
+import com.fleetops.reporting.integration.messaging.MensajeInvalidoException;
+import com.fleetops.reporting.integration.messaging.SobreEvento;
 import java.time.ZoneOffset;
 import java.util.Locale;
 import org.springframework.jdbc.core.JdbcTemplate;
