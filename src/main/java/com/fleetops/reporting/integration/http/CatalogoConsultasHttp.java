@@ -55,7 +55,7 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
         consultas.add(resumen(Fuente.VEHICULOS, "/vehiculos"));
         consultas.add(resumen(Fuente.ASIGNACIONES, "/assignment/active"));
         consultas.add(resumen(Fuente.MANTENIMIENTO, "/maintenance"));
-        consultas.add(resumen(Fuente.TELEMETRIA, "/rutas"));
+        consultas.add(resumen(Fuente.TELEMETRIA, "/route"));
         consultas.add(new ConsultaHttp(Fuente.NOTIFICACIONES, ID_ESTADO, "/notifications/status", Map.of(),
                 List.of("critical_alerts_pending"), true));
         for (String dueno : List.of(VEHICULO, CONDUCTOR)) {

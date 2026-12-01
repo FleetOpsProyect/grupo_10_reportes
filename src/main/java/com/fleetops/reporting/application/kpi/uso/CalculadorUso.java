@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
  *   <li>Estado actual (HTTP): GET /rutas (distancia_total_km y rutas_en_curso del resumen) y asignaciones pendientes
  *       de GET /assignment/active (la misma llamada de la HU-03).</li>
  *   <li>Período (base de lectura): km recorridos, rutas iniciadas, finalizadas e interrumpidas y duración promedio,
- *       a partir de RutaIniciadaEvent y RutaFinalizadaEvent de Telemetría. km_recorridos_periodo se omite sin rango.</li>
+ *       a partir de route_started_event y route_completed_event de Telemetría. km_recorridos_periodo se omite sin rango.</li>
  * </ul>
  */
 @Component
