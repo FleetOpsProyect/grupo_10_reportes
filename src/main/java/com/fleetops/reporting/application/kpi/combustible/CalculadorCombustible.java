@@ -60,13 +60,13 @@ public class CalculadorCombustible implements CalculadorKpi {
         Optional<JsonNode> summary = LectorResumen.bloque(cuerpo.get());
         Optional<Double> costo = summary.flatMap(s -> LectorResumen.numero(s, List.of("total_cost")));
         Optional<Double> galones = summary.flatMap(s -> LectorResumen.numero(s, List.of("total_gallons")));
-        Optional<Double> anomalos = summary.flatMap(s -> LectorResumen.numero(s, List.of("anomalous_records")));
+        Optional<Long> anomalos = summary.flatMap(s -> LectorResumen.entero(s, List.of("anomalous_records")));
         if (costo.isEmpty() || galones.isEmpty() || anomalos.isEmpty()) {
             resultados.registrarFallo(Fuente.COMBUSTIBLE);
             return;
         }
         reporte.poner("costo_total_combustible", Formato.redondear(costo.get(), 2));
         reporte.poner("galones_totales", Formato.redondear(galones.get(), 3));
-        reporte.poner("registros_consumo_anomalo", anomalos.get().longValue());
+        reporte.poner("registros_consumo_anomalo", anomalos.get());
     }
 }

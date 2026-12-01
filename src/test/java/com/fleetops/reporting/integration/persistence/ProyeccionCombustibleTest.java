@@ -63,6 +63,15 @@ class ProyeccionCombustibleTest {
     }
 
     @Test
+    void unRendimientoComoTextoEsInvalidoYNoSeGuarda() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        tanqueo("f9", "V1", "1000.00", "1.000", "\"30.5\"", false, "2026-11-10T10:00:00-05:00"))
+                .isInstanceOf(com.fleetops.reporting.integration.messaging.MensajeInvalidoException.class);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM proyeccion_combustible", Long.class)).isZero();
+    }
+
+    @Test
     void sinTanqueosLosTotalesSonCeroYElRendimientoNull() {
         CombustiblePeriodo c = lector.leer(noviembre);
 

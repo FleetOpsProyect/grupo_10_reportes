@@ -43,6 +43,21 @@ public final class LectorResumen {
                 .map(JsonNode::asDouble).findFirst();
     }
 
+    /**
+     * Primer campo entero encontrado entre los nombres dados (un conteo). Un número con decimales como 1.9 no es un
+     * conteo válido: se trata como dato mal formado y no se trunca.
+     */
+    public static Optional<Long> entero(JsonNode nodo, List<String> nombres) {
+        if (nodo == null) {
+            return Optional.empty();
+        }
+        return nombres.stream().map(nodo::get).filter(LectorResumen::esEntero).map(JsonNode::asLong).findFirst();
+    }
+
+    private static boolean esEntero(JsonNode n) {
+        return n != null && n.isNumber() && (n.isIntegralNumber() || n.asDouble() % 1 == 0);
+    }
+
     /** Conteos por clave (en mayúsculas) del primer campo encontrado entre los nombres dados. */
     public static Optional<Map<String, Long>> conteos(JsonNode nodo, List<String> nombres) {
         if (nodo == null) {
@@ -58,7 +73,7 @@ public final class LectorResumen {
             Map<String, Long> mapa = new HashMap<>();
             if (campo.isObject()) {
                 for (Map.Entry<String, JsonNode> e : campo.properties()) {
-                    if (!e.getValue().isNumber()) {
+                    if (!esEntero(e.getValue())) {
                         return Optional.empty();
                     }
                     mapa.merge(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asLong(), Long::sum);
@@ -69,11 +84,11 @@ public final class LectorResumen {
                 for (JsonNode item : campo) {
                     Optional<String> clave = CLAVES_ITEM.stream().map(item::get)
                             .filter(n -> n != null && n.isString()).map(JsonNode::asString).findFirst();
-                    Optional<Double> valor = numero(item, VALORES_ITEM);
+                    Optional<Long> valor = entero(item, VALORES_ITEM);
                     if (clave.isEmpty() || valor.isEmpty()) {
                         return Optional.empty();
                     }
-                    mapa.merge(clave.get().toUpperCase(Locale.ROOT), valor.get().longValue(), Long::sum);
+                    mapa.merge(clave.get().toUpperCase(Locale.ROOT), valor.get(), Long::sum);
                 }
                 return Optional.of(mapa);
             }
