@@ -159,6 +159,32 @@
 							<goal>report</goal>
 						</goals>
 					</execution>
+					<!-- El build falla si la cobertura de líneas baja del 90 % (mismas exclusiones que SonarCloud) -->
+					<execution>
+						<id>check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<excludes>
+								<exclude>com/fleetops/reporting/ReportingApplication.class</exclude>
+								<exclude>com/fleetops/reporting/config/**</exclude>
+							</excludes>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.90</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
 				</executions>
 			</plugin>
 		</plugins>

@@ -53,12 +53,15 @@ public final class LectorResumen {
             if (campo == null) {
                 continue;
             }
+            // Un conteo mal formado (por ejemplo {"ACTIVO": "138"}) no se convierte en 0: se descarta todo el campo,
+            // así la fuente cuenta como caída y sus KPIs quedan en null en vez de mostrar cifras falsas.
             Map<String, Long> mapa = new HashMap<>();
             if (campo.isObject()) {
                 for (Map.Entry<String, JsonNode> e : campo.properties()) {
-                    if (e.getValue().isNumber()) {
-                        mapa.merge(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asLong(), Long::sum);
+                    if (!e.getValue().isNumber()) {
+                        return Optional.empty();
                     }
+                    mapa.merge(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asLong(), Long::sum);
                 }
                 return Optional.of(mapa);
             }
@@ -67,12 +70,14 @@ public final class LectorResumen {
                     Optional<String> clave = CLAVES_ITEM.stream().map(item::get)
                             .filter(n -> n != null && n.isString()).map(JsonNode::asString).findFirst();
                     Optional<Double> valor = numero(item, VALORES_ITEM);
-                    if (clave.isPresent() && valor.isPresent()) {
-                        mapa.merge(clave.get().toUpperCase(Locale.ROOT), valor.get().longValue(), Long::sum);
+                    if (clave.isEmpty() || valor.isEmpty()) {
+                        return Optional.empty();
                     }
+                    mapa.merge(clave.get().toUpperCase(Locale.ROOT), valor.get().longValue(), Long::sum);
                 }
                 return Optional.of(mapa);
             }
+            return Optional.empty();
         }
         return Optional.empty();
     }

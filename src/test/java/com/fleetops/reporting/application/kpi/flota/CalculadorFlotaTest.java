@@ -20,15 +20,15 @@ class CalculadorFlotaTest {
     static final AliasResumen ALIAS = AliasResumen.con(Map.of(
             "vehiculos", Map.of(
                     "total", List.of("total"),
-                    "por-estado", List.of("por_estado", "by_status"),
+                    "estados", List.of("por_estado", "by_status"),
                     "activo", List.of("ACTIVO", "ACTIVE"),
                     "bloqueado", List.of("BLOQUEADO"),
                     "mantenimiento", List.of("EN_MANTENIMIENTO"),
-                    "inactivo-documentos", List.of("INACTIVO_DOCUMENTOS"),
+                    "inactivodocumentos", List.of("INACTIVO_DOCUMENTOS"),
                     "baja", List.of("DADO_DE_BAJA")),
             "asignaciones", Map.of(
-                    "por-estado", List.of("por_estado"),
-                    "en-curso", List.of("EN_CURSO"))));
+                    "estados", List.of("por_estado"),
+                    "encurso", List.of("EN_CURSO"))));
 
     private static final String VEHICULOS = """
             {"contenido":[],"resumen":{"total":155,"por_estado":{"ACTIVO":138,"BLOQUEADO":4,"EN_MANTENIMIENTO":5,
@@ -100,6 +100,18 @@ class CalculadorFlotaTest {
 
         assertThat(r.codigosNoDisponibles()).containsExactly("vehiculos");
         assertThat(reporte.kpi("total_flota")).isNull();
+    }
+
+    @Test
+    void unConteoMalFormadoCuentaComoFuenteCaidaYNoComoCero() {
+        ResultadosFuentes r = resultados("{\"resumen\":{\"total\":150,\"por_estado\":{\"ACTIVO\":\"138\"}}}",
+                "{\"resumen\":{\"por_estado\":[{\"estado\":\"EN_CURSO\"}]}}");
+
+        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(r.codigosNoDisponibles()).containsExactly("vehiculos", "asignaciones");
+        assertThat(reporte.kpi("porcentaje_flota_operativa")).isNull();
+        assertThat(reporte.kpi("vehiculos_en_asignacion")).isNull();
     }
 
     @Test

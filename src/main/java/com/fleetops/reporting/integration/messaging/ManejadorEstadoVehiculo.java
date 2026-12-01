@@ -55,6 +55,16 @@ public class ManejadorEstadoVehiculo implements ManejadorEvento {
             return;
         }
         jdbc.update("UPDATE version_vehiculo SET version_number = ? WHERE vehicle_id = ?", version, vehicleId);
+        // Una versión mayor con occurred_at anterior al inicio del tramo vigente es una inconsistencia del emisor:
+        // el nuevo tramo empieza donde empezó el vigente, para que los tramos nunca se solapen ni se cuenten dos veces.
+        OffsetDateTime desdeVigente = jdbc.query(
+                "SELECT desde FROM proyeccion_estado_vehiculo WHERE vehicle_id = ? AND hasta IS NULL",
+                rs -> rs.next() ? rs.getObject("desde", OffsetDateTime.class) : null, vehicleId);
+        if (desdeVigente != null && cuando.isBefore(desdeVigente)) {
+            log.atWarn().addKeyValue("event_id", evento.eventId()).addKeyValue("vehicle_id", vehicleId)
+                    .log("Evento de estado con fecha anterior al tramo vigente: se ajusta a {}", desdeVigente);
+            cuando = desdeVigente;
+        }
         jdbc.update("UPDATE proyeccion_estado_vehiculo SET hasta = ? WHERE vehicle_id = ? AND hasta IS NULL",
                 cuando, vehicleId);
         jdbc.update("INSERT INTO proyeccion_estado_vehiculo (vehicle_id, status, is_assignable, desde, version_number) "

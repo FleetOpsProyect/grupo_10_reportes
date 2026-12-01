@@ -17,12 +17,13 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
  * La base de lectura (Neon) como una fuente más del Scatter-Gather, con su propio Circuit Breaker y el mismo
- * timeout (spring.jdbc.template.query-timeout). Lee todas las proyecciones para la ventana del período. Si la base
+ * timeout (JdbcTemplate "jdbcLectura"). Lee todas las proyecciones para la ventana del período. Si la base
  * no responde, "base_lectura" aparece en fuentes_no_disponibles y los KPIs por HTTP se siguen entregando
  * (HU-02, criterio 12).
  */
@@ -37,7 +38,8 @@ public class AdaptadorBaseLectura implements PuertoBaseLectura {
     private final Clock reloj;
 
     @Autowired
-    public AdaptadorBaseLectura(JdbcTemplate jdbc, ObjectProvider<LectorProyeccion> lectores, ReportingProperties props,
+    public AdaptadorBaseLectura(@Qualifier("jdbcLectura") JdbcTemplate jdbc, ObjectProvider<LectorProyeccion> lectores,
+                                ReportingProperties props,
                                 Clock reloj) {
         this(jdbc, lectores.orderedStream().toList(), props.fechaEventosDesde(), reloj);
     }
