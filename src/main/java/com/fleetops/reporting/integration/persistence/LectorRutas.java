@@ -39,10 +39,11 @@ public class LectorRutas implements LectorProyeccion {
                           avg(extract(epoch FROM hora_fin - hora_inicio) / 60) FILTER (
                               WHERE estado_ruta = 'FINALIZADA' AND hora_inicio IS NOT NULL
                                 AND hora_fin >= ? AND hora_fin < ?) AS duracion
-                        FROM proyeccion_rutas""",
+                        FROM proyeccion_rutas
+                        WHERE (hora_inicio >= ? AND hora_inicio < ?) OR (hora_fin >= ? AND hora_fin < ?)""",
                 (rs, i) -> new UsoPeriodo(escala(rs.getBigDecimal("km"), 2), rs.getLong("iniciadas"),
                         rs.getLong("finalizadas"), rs.getLong("interrumpidas"), escala(rs.getBigDecimal("duracion"), 1)),
-                ini, fin, ini, fin, ini, fin, ini, fin, ini, fin);
+                ini, fin, ini, fin, ini, fin, ini, fin, ini, fin, ini, fin, ini, fin);
     }
 
     private static BigDecimal escala(BigDecimal valor, int decimales) {
