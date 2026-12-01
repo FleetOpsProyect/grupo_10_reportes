@@ -34,24 +34,27 @@ public final class LectorResumen {
         return BLOQUES.stream().map(cuerpo::get).filter(n -> n != null && n.isObject()).findFirst();
     }
 
-    /** Primer campo numérico encontrado entre los nombres dados. */
+    /**
+     * Valor numérico del primer alias presente (con valor no nulo). Si ese alias trae otro tipo, se rechaza sin probar
+     * los alias siguientes: un dato mal formado no se reemplaza en silencio por otro campo.
+     */
     public static Optional<Double> numero(JsonNode nodo, List<String> nombres) {
-        if (nodo == null) {
-            return Optional.empty();
-        }
-        return nombres.stream().map(nodo::get).filter(n -> n != null && n.isNumber())
-                .map(JsonNode::asDouble).findFirst();
+        return primeroPresente(nodo, nombres).filter(JsonNode::isNumber).map(JsonNode::asDouble);
     }
 
     /**
-     * Primer campo que es un conteo válido (entero no negativo) entre los nombres dados. Un número con decimales
+     * Conteo (entero no negativo) del primer alias presente. Un número con decimales
      * como 1.9 o un negativo como -1 no es un conteo: se trata como dato mal formado y no se trunca ni se publica.
      */
     public static Optional<Long> entero(JsonNode nodo, List<String> nombres) {
+        return primeroPresente(nodo, nombres).filter(LectorResumen::esConteo).map(JsonNode::asLong);
+    }
+
+    private static Optional<JsonNode> primeroPresente(JsonNode nodo, List<String> nombres) {
         if (nodo == null) {
             return Optional.empty();
         }
-        return nombres.stream().map(nodo::get).filter(LectorResumen::esConteo).map(JsonNode::asLong).findFirst();
+        return nombres.stream().map(nodo::get).filter(n -> n != null && !n.isNull()).findFirst();
     }
 
     private static boolean esConteo(JsonNode n) {
