@@ -9,6 +9,7 @@ import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ public class LectorMantenimiento implements LectorProyeccion {
 
     private final JdbcTemplate jdbc;
 
-    public LectorMantenimiento(JdbcTemplate jdbc) {
+    public LectorMantenimiento(@Qualifier("jdbcLectura") JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
