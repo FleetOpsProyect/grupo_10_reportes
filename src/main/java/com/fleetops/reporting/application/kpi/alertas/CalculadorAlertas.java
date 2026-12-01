@@ -43,8 +43,13 @@ public class CalculadorAlertas implements CalculadorKpi {
                 .flatMap(d -> d.resultado(PROYECCION, AlertasPeriodo.class));
         if (periodo.cubiertoPorEventos()) {
             base.ifPresent(a -> {
-                reporte.poner("alertas_periodo_por_severidad", completar(a.alertasPorSeveridad(), SEVERIDADES, false));
-                reporte.poner("envios_periodo", completar(a.envios(), ENVIOS, true));
+                // Una severidad o un estado fuera del conjunto esperado deja el KPI en null en vez de perder esas alertas
+                if (conocidas(Optional.of(a.alertasPorSeveridad()), SEVERIDADES)) {
+                    reporte.poner("alertas_periodo_por_severidad", completar(a.alertasPorSeveridad(), SEVERIDADES, false));
+                }
+                if (conocidas(Optional.of(a.envios()), ENVIOS)) {
+                    reporte.poner("envios_periodo", completar(a.envios(), ENVIOS, true));
+                }
             });
         } else {
             respaldoHttp(resultados, reporte);
@@ -93,7 +98,8 @@ public class CalculadorAlertas implements CalculadorKpi {
      * ejemplo "URGENTE") es un dato mal formado: no se descarta en silencio publicando ceros.
      */
     private static boolean conocidas(Optional<Map<String, Long>> conteos, List<String> claves) {
-        return conteos.isPresent() && claves.containsAll(conteos.get().keySet());
+        // Una clave null (por ejemplo una alerta creada sin severidad) tampoco es conocida
+        return conteos.isPresent() && conteos.get().keySet().stream().allMatch(c -> c != null && claves.contains(c));
     }
 
     /** Objeto con todas las claves esperadas (0 si no vienen); en minúsculas para los envíos, como en el contrato. */

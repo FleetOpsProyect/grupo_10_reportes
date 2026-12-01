@@ -57,6 +57,23 @@ class CalculadorAlertasTest {
     }
 
     @Test
+    void unaAlertaSinSeveridadEnLaBaseDejaElKpiDelPeriodoEnNull() {
+        Map<String, Long> porSeveridad = new HashMap<>();
+        porSeveridad.put("CRITICAL", 2L);
+        porSeveridad.put(null, 1L);
+        var base = new AlertasPeriodo(porSeveridad, Map.of("SENT", 3L, "OTRO", 1L), Map.of(), null);
+        ResultadosFuentes r = new ResultadosFuentes();
+        r.registrarExito(Fuente.BASE_LECTURA, Consultas.LECTURA,
+                new DatosBaseLectura(null, Map.of(CalculadorAlertas.PROYECCION, base)));
+        var reporte = new ReporteDisponibilidad(CUBIERTO, "x");
+
+        calculador.calcular(r, CUBIERTO, reporte);
+
+        assertThat(reporte.kpi("alertas_periodo_por_severidad")).isNull();
+        assertThat(reporte.kpi("envios_periodo")).isNull();
+    }
+
+    @Test
     void sinCoberturaElPeriodoSaleDelSummaryDeGetNotifications() {
         var periodo = PeriodoConsulta.sinRango();
         var reporte = new ReporteDisponibilidad(periodo, "x");
