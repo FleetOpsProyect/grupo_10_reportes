@@ -54,6 +54,16 @@ class LectorResumenTest {
         assertThat(LectorResumen.entero(json.readTree("{\"n\":1.9}"), List.of("n"))).isEmpty();
         assertThat(LectorResumen.entero(json.readTree("{\"n\":4.0}"), List.of("n"))).contains(4L);
         assertThat(LectorResumen.entero(null, List.of("n"))).isEmpty();
+        // Un alias presente con un valor inválido no se reemplaza por el siguiente alias
+        assertThat(LectorResumen.entero(json.readTree("{\"total\":-1,\"total_elements\":5}"), List.of("total", "total_elements")))
+                .isEmpty();
+        assertThat(LectorResumen.entero(json.readTree("{\"total_elements\":5}"), List.of("total", "total_elements")))
+                .contains(5L);
+        assertThat(LectorResumen.entero(json.readTree("{\"total\":null,\"total_elements\":5}"), List.of("total", "total_elements")))
+                .contains(5L);
+        assertThat(LectorResumen.numero(json.readTree("{\"a\":\"x\",\"b\":2}"), List.of("a", "b"))).isEmpty();
+        assertThat(LectorResumen.conteos(json.readTree("{\"by_status\":[{\"status\":\"X\",\"total\":-1,\"count\":5}]}"),
+                List.of("by_status"))).isEmpty();
         // Un objeto vacío sí es válido: no hay vehículos en ningún estado
         assertThat(LectorResumen.conteos(json.readTree("{\"por_estado\":{}}"), List.of("por_estado"))).contains(Map.of());
     }
