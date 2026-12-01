@@ -44,18 +44,18 @@ public final class LectorResumen {
     }
 
     /**
-     * Primer campo entero encontrado entre los nombres dados (un conteo). Un número con decimales como 1.9 no es un
-     * conteo válido: se trata como dato mal formado y no se trunca.
+     * Primer campo que es un conteo válido (entero no negativo) entre los nombres dados. Un número con decimales
+     * como 1.9 o un negativo como -1 no es un conteo: se trata como dato mal formado y no se trunca ni se publica.
      */
     public static Optional<Long> entero(JsonNode nodo, List<String> nombres) {
         if (nodo == null) {
             return Optional.empty();
         }
-        return nombres.stream().map(nodo::get).filter(LectorResumen::esEntero).map(JsonNode::asLong).findFirst();
+        return nombres.stream().map(nodo::get).filter(LectorResumen::esConteo).map(JsonNode::asLong).findFirst();
     }
 
-    private static boolean esEntero(JsonNode n) {
-        return n != null && n.isNumber() && (n.isIntegralNumber() || n.asDouble() % 1 == 0);
+    private static boolean esConteo(JsonNode n) {
+        return n != null && n.isNumber() && n.asDouble() >= 0 && (n.isIntegralNumber() || n.asDouble() % 1 == 0);
     }
 
     /** Conteos por clave (en mayúsculas) del primer campo encontrado entre los nombres dados. */
@@ -73,7 +73,7 @@ public final class LectorResumen {
             Map<String, Long> mapa = new HashMap<>();
             if (campo.isObject()) {
                 for (Map.Entry<String, JsonNode> e : campo.properties()) {
-                    if (!esEntero(e.getValue())) {
+                    if (!esConteo(e.getValue())) {
                         return Optional.empty();
                     }
                     mapa.merge(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asLong(), Long::sum);
