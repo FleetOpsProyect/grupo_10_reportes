@@ -65,14 +65,14 @@ public class CalculadorFlota implements CalculadorKpi {
             return Optional.empty();
         }
         Optional<JsonNode> bloque = LectorResumen.bloque(cuerpo.get());
-        Optional<Double> total = bloque.flatMap(b -> LectorResumen.numero(b, alias.de(VEHICULOS, "total")));
+        Optional<Long> total = bloque.flatMap(b -> LectorResumen.entero(b, alias.de(VEHICULOS, "total")));
         Optional<Map<String, Long>> conteos = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(VEHICULOS, "estados")));
         if (total.isEmpty() || conteos.isEmpty()) {
             resultados.registrarFallo(Fuente.VEHICULOS);
             return Optional.empty();
         }
         Map<String, Long> c = conteos.get();
-        long totalFlota = Math.max(0, total.get().longValue() - LectorResumen.sumar(c, alias.de(VEHICULOS, "baja")));
+        long totalFlota = Math.max(0, total.get() - LectorResumen.sumar(c, alias.de(VEHICULOS, "baja")));
         long activos = LectorResumen.sumar(c, alias.de(VEHICULOS, "activo"));
         reporte.poner("total_flota", totalFlota);
         reporte.poner("vehiculos_bloqueados", LectorResumen.sumar(c, alias.de(VEHICULOS, "bloqueado")));
