@@ -1,7 +1,6 @@
 package com.fleetops.reporting.integration.messaging;
 
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.Locale;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -12,27 +11,10 @@ import tools.jackson.databind.JsonNode;
  * incident_id es único: un incidente nunca se cuenta dos veces.
  */
 @Component
-public class ManejadorIncidente implements ManejadorEvento {
-
-    private final JdbcTemplate jdbc;
+public class ManejadorIncidente extends ManejadorProyeccion {
 
     public ManejadorIncidente(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    @Override
-    public String tipoEvento() {
-        return "minor_incident_reported_event";
-    }
-
-    @Override
-    public List<String> tiposEvento() {
-        return List.of("minor_incident_reported_event", "severe_incident_reported_event");
-    }
-
-    @Override
-    public String proyeccion() {
-        return "proyeccion_incidentes";
+        super(jdbc, "proyeccion_incidentes", "minor_incident_reported_event", "severe_incident_reported_event");
     }
 
     @Override
