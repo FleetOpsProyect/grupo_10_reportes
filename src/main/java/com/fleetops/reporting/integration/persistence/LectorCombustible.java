@@ -10,6 +10,7 @@ import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +22,7 @@ public class LectorCombustible implements LectorProyeccion {
 
     private final JdbcTemplate jdbc;
 
-    public LectorCombustible(JdbcTemplate jdbc) {
+    public LectorCombustible(@Qualifier("jdbcLectura") JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
