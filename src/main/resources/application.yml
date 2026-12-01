@@ -2,7 +2,7 @@
 # En local se leen desde el archivo .env de la raíz del proyecto (IDE o ./mvnw spring-boot:run).
 # En Docker/EC2 llegan como variables de entorno del contenedor y el .env no se usa.
 server:
-  port: ${SERVER_PORT:3010}
+  port: ${SERVER_PORT:4297}
 
 spring:
   application:
@@ -32,7 +32,7 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
-# Actuator va en un puerto aparte (18001), separado del de la API (3010): /health, /health/liveness,
+# Actuator va en un puerto aparte (18001), separado del de la API (4297): /health, /health/liveness,
 # /health/readiness y /metrics (Prometheus). En el Security Group ese puerto se abre solo a las IPs del equipo.
 # En el puerto de la API quedan solo /livez y /readyz, para el balanceador o el gateway.
 management:
@@ -49,7 +49,7 @@ management:
     health:
       probes:
         enabled: true
-        add-additional-paths: true   # /livez y /readyz en el puerto 3010
+        add-additional-paths: true   # /livez y /readyz en el puerto 4297
     # /health/readiness (y /readyz) da 503 si la base de lectura no responde (HU-01, criterio 12).
     # /health/liveness (y /livez) no consulta ninguna fuente.
     group:
