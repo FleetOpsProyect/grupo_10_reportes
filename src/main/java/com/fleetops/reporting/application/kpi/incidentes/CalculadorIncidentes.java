@@ -50,7 +50,9 @@ public class CalculadorIncidentes implements CalculadorKpi {
         Optional<Long> total = LectorResumen.entero(cuerpo.get(), List.of("total", "total_elements"));
         Optional<Map<String, Long>> porSeveridad = LectorResumen.bloque(cuerpo.get())
                 .flatMap(s -> LectorResumen.conteos(s, List.of("by_severity")));
-        if (total.isEmpty() || porSeveridad.isEmpty()) {
+        // Un total positivo sin desglose por severidad es un dato incompleto: publicar leves y graves en 0 sería falso
+        boolean incompleto = total.isPresent() && porSeveridad.isPresent() && total.get() > 0 && porSeveridad.get().isEmpty();
+        if (total.isEmpty() || porSeveridad.isEmpty() || incompleto) {
             resultados.registrarFallo(Fuente.INCIDENTES);
             return;
         }
