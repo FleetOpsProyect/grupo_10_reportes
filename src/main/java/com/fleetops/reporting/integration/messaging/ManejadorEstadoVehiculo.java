@@ -16,24 +16,12 @@ import tools.jackson.databind.JsonNode;
  * bloquea con FOR UPDATE para que dos eventos del mismo vehículo no se apliquen a la vez.
  */
 @Component
-public class ManejadorEstadoVehiculo implements ManejadorEvento {
+public class ManejadorEstadoVehiculo extends ManejadorProyeccion {
 
     private static final Logger log = LoggerFactory.getLogger(ManejadorEstadoVehiculo.class);
 
-    private final JdbcTemplate jdbc;
-
     public ManejadorEstadoVehiculo(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    @Override
-    public String tipoEvento() {
-        return "vehicle_status_changed_event";
-    }
-
-    @Override
-    public String proyeccion() {
-        return "proyeccion_estado_vehiculo";
+        super(jdbc, "proyeccion_estado_vehiculo", "vehicle_status_changed_event");
     }
 
     @Override
