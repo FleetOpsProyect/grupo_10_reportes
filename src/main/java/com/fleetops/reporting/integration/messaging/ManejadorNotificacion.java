@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
  * <ul>
  *   <li>created: alert_id, type, severity y created_at.</li>
  *   <li>sent / failed: delivery_status y la fecha; failed nunca pisa un envío exitoso.</li>
- *   <li>acknowledged: se queda con la primera fecha de atención.</li>
+ *   <li>acknowledged: se queda con la fecha de atención más antigua (least ignora los null), llegue en el orden que llegue.</li>
  * </ul>
  */
 @Component
@@ -60,7 +60,7 @@ public class ManejadorNotificacion extends ManejadorProyeccion {
                             INSERT INTO proyeccion_alertas (notification_id, alert_id, severity, acknowledged_at)
                             VALUES (?, ?, ?, ?)
                             ON CONFLICT (notification_id) DO UPDATE SET
-                                acknowledged_at = coalesce(proyeccion_alertas.acknowledged_at, excluded.acknowledged_at),
+                                acknowledged_at = least(proyeccion_alertas.acknowledged_at, excluded.acknowledged_at),
                                 severity = coalesce(proyeccion_alertas.severity, excluded.severity)""",
                     notificacion, alerta, severidad(d), utc(CamposEvento.fecha(d, "acknowledged_at")));
             default -> throw new MensajeInvalidoException("evento de notificaciones desconocido: " + evento.eventType());

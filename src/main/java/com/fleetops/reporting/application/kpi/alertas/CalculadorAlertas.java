@@ -62,7 +62,7 @@ public class CalculadorAlertas implements CalculadorKpi {
             Optional<Long> criticas = LectorResumen.entero(estado, List.of("critical_alerts_pending"));
             Optional<Map<String, Long>> porSeveridad = LectorResumen.conteos(estado, List.of("by_severity"));
             Optional<Map<String, Long>> entregas = LectorResumen.conteos(estado, List.of("deliveries"));
-            if (criticas.isEmpty() || porSeveridad.isEmpty() || entregas.isEmpty()) {
+            if (criticas.isEmpty() || !conocidas(porSeveridad, SEVERIDADES) || !conocidas(entregas, ENVIOS)) {
                 resultados.registrarFallo(Fuente.NOTIFICACIONES);
                 return;
             }
@@ -80,12 +80,20 @@ public class CalculadorAlertas implements CalculadorKpi {
         Optional<JsonNode> summary = LectorResumen.bloque(cuerpo.get());
         Optional<Map<String, Long>> porSeveridad = summary.flatMap(s -> LectorResumen.conteos(s, List.of("by_severity")));
         Optional<Map<String, Long>> porEnvio = summary.flatMap(s -> LectorResumen.conteos(s, List.of("by_delivery_status")));
-        if (porSeveridad.isEmpty() || porEnvio.isEmpty()) {
+        if (!conocidas(porSeveridad, SEVERIDADES) || !conocidas(porEnvio, ENVIOS)) {
             resultados.registrarFallo(Fuente.NOTIFICACIONES);
             return;
         }
         reporte.poner("alertas_periodo_por_severidad", completar(porSeveridad.get(), SEVERIDADES, false));
         reporte.poner("envios_periodo", completar(porEnvio.get(), ENVIOS, true));
+    }
+
+    /**
+     * true si el conteo vino y todas sus claves son conocidas. Una severidad o un estado de envío desconocido (por
+     * ejemplo "URGENTE") es un dato mal formado: no se descarta en silencio publicando ceros.
+     */
+    private static boolean conocidas(Optional<Map<String, Long>> conteos, List<String> claves) {
+        return conteos.isPresent() && claves.containsAll(conteos.get().keySet());
     }
 
     /** Objeto con todas las claves esperadas (0 si no vienen); en minúsculas para los envíos, como en el contrato. */
