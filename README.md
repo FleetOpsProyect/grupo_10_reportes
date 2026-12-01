@@ -146,6 +146,7 @@ hotfix/*   ─────────────────────PR─�
 | `DATABASE_PASSWORD` | secret | Clave de esa rama de Neon |
 | `REPORTES_TIMEOUT_MS`, `REPORTES_CB_FALLOS`, `REPORTES_CB_ESPERA_S`, `REPORTES_CACHE_TTL_S`, `REPORTES_EVENTOS_DESDE` | variables (opcionales) | Si no se definen, se usan los valores por defecto de `application.yml` |
 | `FUENTE_*_URL` (8) | variables (opcionales) | URLs internas de los otros microservicios, a medida que se desplieguen |
+| `DOMINIO_API` | variable (opcional) | Dominio del certificado HTTPS de Caddy; por defecto `reportes-ms.isroot.in` |
 | `SQS_ENABLED`, `SQS_QUEUE_URL`, `SQS_NOTIFICATIONS_QUEUE_URL`, `AWS_REGION` | variables (opcionales) | Consumo de eventos (cola estándar y cola FIFO), cuando se active |
 
 En cada deploy, `deploy.yml` arma `~/reporting/.env` con estos valores, lo copia a la EC2 con permisos `600` y lo borra del runner. El paso falla con un mensaje claro si falta un secreto de la base de datos o si `DATABASE_URL` trae credenciales. Para cambiar un valor: se edita en GitHub y se relanza el workflow (*Actions → Deploy EC2 → Run workflow*). Nunca se edita el `.env` a mano en la EC2, porque el siguiente deploy lo sobrescribe.
@@ -241,10 +242,19 @@ Si un contenedor pasa del 85–90 % de su límite, hay que subírselo. Si la RAM
 2. **Asignarle una Elastic IP**, para que `EC2_HOST` no cambie al detener e iniciar la instancia.
 3. **Configurar el Security Group:**
    - puerto 22 (SSH) desde `0.0.0.0/0`, porque GitHub Actions entra desde IPs que cambian. Solo se accede con la llave `.pem`.
-   - puerto 3010 (API) desde `0.0.0.0/0` mientras se prueba; luego restringirlo al API Gateway.
+   - puertos 80 y 443 (Caddy) desde `0.0.0.0/0`: son la entrada pública con HTTPS. Caddy usa el 80 para obtener y renovar el certificado.
+   - puerto 3010 (API): cerrarlo cuando `https://reportes-ms.isroot.in/livez` responda. Caddy llega a la API por la red interna de Docker.
    - los puertos de monitoreo (métricas de la API, node_exporter y cAdvisor) solo desde las IPs del equipo (`/32`), nunca desde `0.0.0.0/0`. Grafana y Prometheus no corren en la EC2, así que no se abren.
 4. **Cargar los secretos del environment `production`** en GitHub (ver la tabla de arriba). El `.env` de la EC2 lo genera el deploy, no se crea a mano.
 5. **Rol IAM de la instancia** con `sqs:ReceiveMessage`, `sqs:DeleteMessage` y `sqs:GetQueueAttributes` sobre `reporting_queue` y `reporting_notifications_queue.fifo` (cuando se active el consumo de eventos).
+
+### HTTPS con Caddy
+
+En la EC2, Caddy recibe el tráfico en los puertos 80 y 443 y lo pasa a la API. Pide y renueva solo el certificado de Let's Encrypt para `reportes-ms.isroot.in` (o el dominio de `DOMINIO_API`) y lo guarda en el volumen `caddy-data`, así que no se pierde entre despliegues. La configuración está en `deploy/Caddyfile`.
+
+- La API pública queda en `https://reportes-ms.isroot.in` (por ejemplo `/reportes/disponibilidad`, `/readyz`, `/docs`).
+- Actuator (`/health`, `/metrics`) no pasa por Caddy: sigue en su puerto aparte, solo para las IPs del equipo.
+- Requisitos: el DNS del dominio apunta a la Elastic IP y el Security Group permite 80 y 443.
 
 ### Seguridad de los workflows
 
