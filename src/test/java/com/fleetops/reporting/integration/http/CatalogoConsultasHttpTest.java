@@ -35,9 +35,9 @@ class CatalogoConsultasHttpTest {
         assertThat(consultas).hasSize(12);
         ConsultaHttp incidentes = consultas.stream().filter(c -> c.fuente() == Fuente.INCIDENTES).findFirst().orElseThrow();
         assertThat(incidentes.ruta()).isEqualTo("/incidents");
-        assertThat(incidentes.parametros()).containsEntry("reported_from", "2026-10-01").containsEntry("reported_to", "2026-10-31");
+        assertThat(incidentes.parametros()).containsEntry("reported_from", "2026-10-01T00:00:00-05:00").containsEntry("reported_to", "2026-10-31T23:59:59-05:00");
         ConsultaHttp combustible = consultas.stream().filter(c -> c.fuente() == Fuente.COMBUSTIBLE).findFirst().orElseThrow();
-        assertThat(combustible.parametros()).containsEntry("date_from", "2026-10-01").containsEntry("date_to", "2026-10-31");
+        assertThat(combustible.parametros()).containsEntry("date_from", "2026-10-01T00:00:00-05:00").containsEntry("date_to", "2026-10-31T23:59:59-05:00");
     }
 
     @Test
