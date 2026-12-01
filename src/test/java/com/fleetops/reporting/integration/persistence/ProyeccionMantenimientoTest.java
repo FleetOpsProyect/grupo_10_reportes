@@ -55,6 +55,16 @@ class ProyeccionMantenimientoTest {
     }
 
     @Test
+    void elTipoSeNormalizaYUnoDesconocidoEsInvalido() {
+        completar("o1", "V1", "correctivo", "2026-11-10T10:00:00-05:00");
+
+        assertThat(jdbc.queryForObject("SELECT maintenance_type FROM proyeccion_mantenimiento", String.class))
+                .isEqualTo("CORRECTIVE");
+        assertThatThrownBy(() -> completar("o2", "V1", "PREDICTIVE", "2026-11-10T10:00:00-05:00"))
+                .isInstanceOf(MensajeInvalidoException.class);
+    }
+
+    @Test
     void sinCompletedAtEsInvalido() {
         var evento = new SobreEvento("e", "maintenance_completed_event", OffsetDateTime.now(), "maintenance", null,
                 json.readTree("{\"maintenance_order_id\":\"o\",\"vehicle_id\":\"V\",\"maintenance_type\":\"PREVENTIVE\"}"));

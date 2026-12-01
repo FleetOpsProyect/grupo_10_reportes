@@ -11,22 +11,10 @@ import tools.jackson.databind.JsonNode;
  * maintenance_order_id es único: si la misma orden llega dos veces con otro event_id, no se cuenta de nuevo.
  */
 @Component
-public class ManejadorMantenimientoCompletado implements ManejadorEvento {
-
-    private final JdbcTemplate jdbc;
+public class ManejadorMantenimientoCompletado extends ManejadorProyeccion {
 
     public ManejadorMantenimientoCompletado(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    @Override
-    public String tipoEvento() {
-        return "maintenance_completed_event";
-    }
-
-    @Override
-    public String proyeccion() {
-        return "proyeccion_mantenimiento";
+        super(jdbc, "proyeccion_mantenimiento", "maintenance_completed_event");
     }
 
     @Override
@@ -36,8 +24,17 @@ public class ManejadorMantenimientoCompletado implements ManejadorEvento {
                         + "incident_id, completed_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (maintenance_order_id) DO NOTHING",
                 CamposEvento.texto(d, "maintenance_order_id"),
                 CamposEvento.texto(d, "vehicle_id"),
-                CamposEvento.texto(d, "maintenance_type").toUpperCase(Locale.ROOT),
+                tipo(CamposEvento.texto(d, "maintenance_type")),
                 CamposEvento.textoOpcional(d, "incident_id"),
                 CamposEvento.fecha(d, "completed_at").withOffsetSameInstant(ZoneOffset.UTC));
+    }
+
+    /** Solo PREVENTIVE o CORRECTIVE (se aceptan también en español); otro valor es un mensaje inválido. */
+    static String tipo(String valor) {
+        return switch (valor.toUpperCase(Locale.ROOT)) {
+            case "PREVENTIVE", "PREVENTIVO" -> "PREVENTIVE";
+            case "CORRECTIVE", "CORRECTIVO" -> "CORRECTIVE";
+            default -> throw new MensajeInvalidoException("maintenance_type desconocido: " + valor);
+        };
     }
 }
