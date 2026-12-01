@@ -55,6 +55,7 @@ Cada paquete tiene un `package-info.java` que explica qué va ahí.
 - **HU-06 · Uso de la flota:** distancia total y rutas en curso desde `GET /rutas`, asignaciones pendientes desde `GET /assignment/active`; km del período, rutas iniciadas, finalizadas e interrumpidas y duración promedio desde `RutaIniciadaEvent` y `RutaFinalizadaEvent` de Telemetría (`proyeccion_rutas`). Reemplaza al evento de odómetro de Vehículos.
 - **HU-07 · Incidentes:** total, leves y graves del período desde `minor_`/`severe_incident_reported_event` (`proyeccion_incidentes`), o desde `total` y `summary.by_severity` de `GET /incidents` como respaldo; top 5 de vehículos siempre desde los eventos.
 - **HU-08 · Alertas:** alertas críticas pendientes, alertas por severidad y envíos de hoy desde `GET /notifications/status`; alertas y envíos del período desde los 4 eventos de la cola FIFO (`proyeccion_alertas`, una fila por notificación), o desde el `summary` de `GET /notifications` como respaldo; tiempo promedio de atención por `alert_id`, general y por severidad.
+- **HU-09 · Documentos:** por vencer en 30 días y vencidos, de vehículos y conductores, con 4 llamadas a Documentación (`total_elements`). Sin eventos en el MVP: "por vencer" depende de la fecha de hoy y G1 ya lo calcula.
 
 Cada HU de indicadores agrega un `CalculadorKpi` (cálculo), un `LectorProyeccion` (lectura del período) y un `ManejadorEvento` (consumo) con su migración. Los KPIs de las HU que todavía no están salen en `null`, y un evento sin manejador se manda a la DLQ en vez de perderse.
 
