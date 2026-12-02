@@ -43,7 +43,7 @@ class ProyeccionRutasTest {
     }
 
     private void termina(String ruta, String km, String estado, String inicio, String fin) {
-        finalizada.aplicar(new SobreEvento("f-" + ruta + estado, "RutaFinalizadaEvent", OffsetDateTime.parse(fin),
+        finalizada.aplicar(new SobreEvento("f-" + ruta + estado, "route_completed_event", OffsetDateTime.parse(fin),
                 "telemetria", null, json.readTree("""
                         {"ruta_id":"%s","asignacion_id":"a","vehiculo_id":"V1","distancia_recorrida_km":%s,
                          "estado_ruta":"%s","hora_inicio":"%s","hora_fin":"%s"}""".formatted(ruta, km, estado, inicio, fin))));
@@ -89,7 +89,7 @@ class ProyeccionRutasTest {
                  "hora_fin":"2026-11-10T09:00:00-05:00"}"""));
 
         assertThat(lector.leer(noviembre).rutasInterrumpidas()).isEqualTo(1);
-        assertThat(finalizada.tiposEvento()).contains("route_finished_event");
+        assertThat(finalizada.tiposEvento()).startsWith("route_completed_event").contains("route_finished_event");
         assertThat(iniciada.tiposEvento()).contains("route_started_event");
         assertThatThrownBy(() -> finalizada.aplicar(malo)).isInstanceOf(MensajeInvalidoException.class);
     }
