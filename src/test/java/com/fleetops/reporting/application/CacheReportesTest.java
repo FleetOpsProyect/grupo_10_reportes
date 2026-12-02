@@ -38,11 +38,26 @@ class CacheReportesTest {
     }
 
     @Test
-    void elRangoEsParteDeLaClave() {
+    void elRangoYElTokenSonParteDeLaClave() {
         var cache = new CacheReportes(Duration.ofSeconds(60), ahora::get);
-        cache.guardar(hoy, new ReporteDisponibilidad(hoy, "x"));
+        var reporteAdmin = new ReporteDisponibilidad(hoy, "x");
+        cache.guardar(hoy, "Bearer token-admin", reporteAdmin);
 
-        assertThat(cache.buscar(PeriodoConsulta.sinRango())).isEmpty();
+        assertThat(cache.buscar(hoy, "Bearer token-admin")).containsSame(reporteAdmin);
+        assertThat(cache.buscar(hoy, "Bearer otro-token")).isEmpty();
+        assertThat(cache.buscar(hoy)).isEmpty();
+        assertThat(cache.buscar(PeriodoConsulta.sinRango(), "Bearer token-admin")).isEmpty();
+    }
+
+    @Test
+    void acotaElNumeroMaximoDeEntradasEnMemoria() {
+        var cache = new CacheReportes(Duration.ofSeconds(60), ahora::get);
+        var reporte = new ReporteDisponibilidad(hoy, "x");
+        for (int i = 0; i < 260; i++) {
+            cache.guardar(hoy, "Bearer tok-" + i, reporte);
+        }
+
+        assertThat(cache.buscar(hoy, "Bearer tok-259")).containsSame(reporte);
     }
 
     @Test

@@ -56,14 +56,20 @@ public class ServicioReporte {
     }
 
     public ReporteDisponibilidad generar(String rango, String fechaDesde, String fechaHasta, String correlationId) {
+        return generar(rango, fechaDesde, fechaHasta, correlationId, null);
+    }
+
+    public ReporteDisponibilidad generar(String rango, String fechaDesde, String fechaHasta, String correlationId,
+                                         String authorization) {
         PeriodoConsulta periodo = calculadorPeriodo.calcular(rango, fechaDesde, fechaHasta);
-        Optional<ReporteDisponibilidad> enCache = cache.buscar(periodo);
+        Optional<ReporteDisponibilidad> enCache = cache.buscar(periodo, authorization);
         if (enCache.isPresent()) {
             contar("cache");
             return enCache.get();
         }
 
-        List<SolicitudConsulta> solicitudes = new ArrayList<>(fuentesHttp.consultas(periodo, correlationId));
+        List<SolicitudConsulta> solicitudes = new ArrayList<>(
+                fuentesHttp.consultas(periodo, correlationId, authorization));
         solicitudes.add(baseLectura.consulta(periodo));
         ResultadosFuentes resultados = ejecutor.ejecutar(solicitudes);
 
@@ -79,7 +85,7 @@ public class ServicioReporte {
 
         if (reporte.esCompleto()) {
             contar("completo");
-            cache.guardar(periodo, reporte);
+            cache.guardar(periodo, authorization, reporte);
         } else {
             contar("parcial");
             log.warn("Reporte generado parcialmente: fuentes no disponibles {}", reporte.getFuentesNoDisponibles());

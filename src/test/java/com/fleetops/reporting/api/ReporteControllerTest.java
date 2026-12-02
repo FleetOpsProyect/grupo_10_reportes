@@ -1,8 +1,8 @@
 package com.fleetops.reporting.api;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -56,7 +56,7 @@ class ReporteControllerTest {
     @Test
     void sinParametrosResponde200ConElContratoCompleto() throws Exception {
         var reporte = new ReporteDisponibilidad(PeriodoConsulta.sinRango(), "2026-11-26T10:00:00-05:00");
-        when(servicio.generar(isNull(), isNull(), isNull(), any())).thenReturn(reporte);
+        when(servicio.generar(isNull(), isNull(), isNull(), any(), isNull())).thenReturn(reporte);
 
         mvc.perform(get(RUTA).param("parametro_desconocido", "x"))
                 .andExpect(status().isOk())
@@ -69,18 +69,22 @@ class ReporteControllerTest {
     }
 
     @Test
-    void reutilizaElCorrelationIdRecibidoYLoPasaAlServicio() throws Exception {
+    void reutilizaElCorrelationIdYPropagaElBearerTokenAlServicio() throws Exception {
         var reporte = new ReporteDisponibilidad(PeriodoConsulta.sinRango(), "x");
-        when(servicio.generar(eq("HOY"), isNull(), isNull(), eq("abc-123"))).thenReturn(reporte);
+        when(servicio.generar(eq("HOY"), isNull(), isNull(), eq("abc-123"), eq("Bearer jwt.cognito.valido")))
+                .thenReturn(reporte);
 
-        mvc.perform(get(RUTA).param("rango", "HOY").header("X-Correlation-Id", "abc-123"))
+        mvc.perform(get(RUTA)
+                        .param("rango", "HOY")
+                        .header("X-Correlation-Id", "abc-123")
+                        .header("Authorization", "Bearer jwt.cognito.valido"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlation-Id", "abc-123"));
     }
 
     @Test
     void unCorrelationIdConCaracteresRarosSeReemplaza() throws Exception {
-        when(servicio.generar(any(), any(), any(), any()))
+        when(servicio.generar(any(), any(), any(), any(), any()))
                 .thenReturn(new ReporteDisponibilidad(PeriodoConsulta.sinRango(), "x"));
 
         mvc.perform(get(RUTA).header("X-Correlation-Id", "abc\nFALSO"))
@@ -91,7 +95,7 @@ class ReporteControllerTest {
     void reporteParcialResponde200ConLasFuentesCaidas() throws Exception {
         var reporte = new ReporteDisponibilidad(PeriodoConsulta.sinRango(), "x");
         reporte.setFuentesNoDisponibles(List.of("combustible"));
-        when(servicio.generar(any(), any(), any(), any())).thenReturn(reporte);
+        when(servicio.generar(any(), any(), any(), any(), any())).thenReturn(reporte);
 
         mvc.perform(get(RUTA))
                 .andExpect(status().isOk())
@@ -100,7 +104,8 @@ class ReporteControllerTest {
 
     @Test
     void rangoInvalidoResponde400ConElJsonComun() throws Exception {
-        when(servicio.generar(eq("AYER"), any(), any(), any())).thenThrow(new RangoInvalidoException("no existe"));
+        when(servicio.generar(eq("AYER"), any(), any(), any(), any()))
+                .thenThrow(new RangoInvalidoException("no existe"));
 
         mvc.perform(get(RUTA).param("rango", "AYER").header("X-Correlation-Id", "c-1"))
                 .andExpect(status().isBadRequest())
@@ -113,7 +118,7 @@ class ReporteControllerTest {
 
     @Test
     void sinFuentesResponde503() throws Exception {
-        when(servicio.generar(any(), any(), any(), any())).thenThrow(new FuentesNoDisponiblesException());
+        when(servicio.generar(any(), any(), any(), any(), any())).thenThrow(new FuentesNoDisponiblesException());
 
         mvc.perform(get(RUTA))
                 .andExpect(status().isServiceUnavailable())
@@ -130,7 +135,8 @@ class ReporteControllerTest {
 
     @Test
     void unErrorInesperadoResponde500SinTrazas() throws Exception {
-        when(servicio.generar(any(), any(), any(), any())).thenThrow(new IllegalStateException("detalle interno"));
+        when(servicio.generar(any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("detalle interno"));
 
         mvc.perform(get(RUTA))
                 .andExpect(status().isInternalServerError())
