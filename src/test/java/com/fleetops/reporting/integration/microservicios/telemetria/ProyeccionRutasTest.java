@@ -43,7 +43,7 @@ class ProyeccionRutasTest {
     }
 
     private void termina(String ruta, String km, String estado, String inicio, String fin) {
-        finalizada.aplicar(new SobreEvento("f-" + ruta + estado, "RutaFinalizadaEvent", OffsetDateTime.parse(fin),
+        finalizada.aplicar(new SobreEvento("f-" + ruta + estado, "route_completed_event", OffsetDateTime.parse(fin),
                 "telemetria", null, json.readTree("""
                         {"ruta_id":"%s","asignacion_id":"a","vehiculo_id":"V1","distancia_recorrida_km":%s,
                          "estado_ruta":"%s","hora_inicio":"%s","hora_fin":"%s"}""".formatted(ruta, km, estado, inicio, fin))));
@@ -89,7 +89,7 @@ class ProyeccionRutasTest {
                  "hora_fin":"2026-11-10T09:00:00-05:00"}"""));
 
         assertThat(lector.leer(noviembre).rutasInterrumpidas()).isEqualTo(1);
-        assertThat(finalizada.tiposEvento()).contains("route_finished_event");
+        assertThat(finalizada.tiposEvento()).startsWith("route_completed_event").contains("route_finished_event");
         assertThat(iniciada.tiposEvento()).contains("route_started_event");
         assertThatThrownBy(() -> finalizada.aplicar(malo)).isInstanceOf(MensajeInvalidoException.class);
     }
@@ -124,5 +124,88 @@ class ProyeccionRutasTest {
         assertThat(u.kmRecorridos()).isEqualTo(new BigDecimal("0.00"));
         assertThat(u.rutasIniciadas()).isZero();
         assertThat(u.duracionPromedioMinutos()).isNull();
+    }
+
+    @Test
+    void procesaElContratoRealDobleDeTelemetriaDesdeElSobreSqs() {
+        var lectorSobre = new com.fleetops.reporting.integration.messaging.LectorSobreEvento(json);
+        var diciembre = new VentanaTiempo(Instant.parse("2026-12-01T05:00:00Z"),
+                Instant.parse("2026-12-02T05:00:00Z"));
+
+        iniciada.aplicar(lectorSobre.leer("""
+                {
+                  "event_id": "4d46babb-b762-4fb5-af94-8eef35fb0a8d",
+                  "event_type": "route_started_event",
+                  "occurred_at": "2026-12-01T18:09:35-05:00",
+                  "source": "telemetry",
+                  "correlation_id": "e03fd556-f2b4-49ac-973a-7e9252b497ba",
+                  "data": {
+                    "route_id": "94752989-33c0-465d-b39c-679bb91ef3d8",
+                    "assignment_id": "41c5460e-add4-4984-8f8a-c097948b0d1b",
+                    "vehicle_id": "veh-1",
+                    "driver_id": "11111111-2222-4333-8444-555555555555",
+                    "route_status": "IN_PROGRESS",
+                    "origin": { "latitude": 3.4516, "longitude": -76.532 },
+                    "started_at": "2026-12-01T18:09:35-05:00"
+                  },
+                  "evento_id": "4d46babb-b762-4fb5-af94-8eef35fb0a8d",
+                  "tipo_evento": "route_started_event",
+                  "origen": "fleetops-telemetria",
+                  "timestamp": "2026-12-01T23:09:35+00:00",
+                  "version": "1.0",
+                  "payload": {
+                    "ruta_id": "94752989-33c0-465d-b39c-679bb91ef3d8",
+                    "estado": "EN_CURSO"
+                  }
+                }"""));
+
+        finalizada.aplicar(lectorSobre.leer("""
+                {
+                  "event_id": "103fd391-775d-4796-850d-6fc54ddab412",
+                  "event_type": "route_completed_event",
+                  "occurred_at": "2026-12-01T18:15:24-05:00",
+                  "source": "telemetry",
+                  "correlation_id": "55d7cf8b-d045-4947-adbb-eaa93ffc2b74",
+                  "data": {
+                    "route_id": "94752989-33c0-465d-b39c-679bb91ef3d8",
+                    "assignment_id": "41c5460e-add4-4984-8f8a-c097948b0d1b",
+                    "vehicle_id": "veh-1",
+                    "driver_id": "11111111-2222-4333-8444-555555555555",
+                    "route_status": "COMPLETED",
+                    "started_at": "2026-12-01T18:09:35-05:00",
+                    "finished_at": "2026-12-01T18:15:24-05:00",
+                    "distance_km": 1.33
+                  },
+                  "payload": { "estado": "FINALIZADA", "distancia_recorrida_km": 1.33 }
+                }"""));
+
+        finalizada.aplicar(lectorSobre.leer("""
+                {
+                  "event_id": "7f12c9a1-4b3e-4d21-9a10-123456789abc",
+                  "event_type": "route_completed_event",
+                  "occurred_at": "2026-12-01T18:25:00-05:00",
+                  "source": "telemetry",
+                  "correlation_id": "corr-inc-302",
+                  "data": {
+                    "route_id": "22222222-2222-2222-2222-222222222222",
+                    "assignment_id": "asig-inc-01",
+                    "vehicle_id": "veh-1",
+                    "driver_id": "11111111-2222-4333-8444-555555555555",
+                    "route_status": "INTERRUPTED",
+                    "started_at": "2026-12-01T18:10:00-05:00",
+                    "finished_at": "2026-12-01T18:25:00-05:00",
+                    "distance_km": 11.12
+                  },
+                  "payload": { "estado": "INTERRUMPIDA", "distancia_recorrida_km": 11.12 }
+                }"""));
+
+        UsoPeriodo u = lector.leer(diciembre);
+
+        assertThat(u.kmRecorridos()).isEqualTo(new BigDecimal("12.45"));
+        assertThat(u.rutasIniciadas()).isEqualTo(2);
+        assertThat(u.rutasFinalizadas()).isEqualTo(1);
+        assertThat(u.rutasInterrumpidas()).isEqualTo(1);
+        // 5 min 49 s = 5.8166... min -> 5.8 min
+        assertThat(u.duracionPromedioMinutos()).isEqualTo(new BigDecimal("5.8"));
     }
 }

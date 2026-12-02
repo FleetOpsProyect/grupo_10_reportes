@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
 public class ManejadorRutaIniciada extends ManejadorProyeccion {
 
     public ManejadorRutaIniciada(JdbcTemplate jdbc) {
-        super(jdbc, "proyeccion_rutas", "RutaIniciadaEvent", "route_started_event");
+        super(jdbc, "proyeccion_rutas", "route_started_event", "RutaIniciadaEvent");
     }
 
     @Override

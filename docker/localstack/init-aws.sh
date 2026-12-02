@@ -2,8 +2,7 @@
 # Crea en LocalStack la misma topología que en AWS (modelo híbrido).
 # Cola estándar reporting_queue (+ DLQ):
 #   fleetops_vehicle_events     (Vehículos, G7):     vehicle_status_changed_event
-#   fleetops_route_events       (Telemetría, G6):    RutaIniciadaEvent, RutaFinalizadaEvent (topic por confirmar con G6;
-#                                                    también se aceptan route_started_event y route_finished_event)
+#   fleetops-eventos            (Telemetría, G6):    route_started_event, route_completed_event
 #   fleetops_maintenance_events (Mantenimiento, G3): maintenance_completed_event
 #   fleetops_fuel_events        (Combustible, G8):   fuel_record_registered_event
 #   fleetops_incident_events    (Incidentes, G5):    minor_incident_reported_event, severe_incident_reported_event
@@ -49,7 +48,7 @@ suscribir() {
 }
 
 suscribir fleetops_vehicle_events "$QUEUE_ARN" vehicle_status_changed_event
-suscribir fleetops_route_events "$QUEUE_ARN" RutaIniciadaEvent RutaFinalizadaEvent route_started_event route_finished_event
+suscribir fleetops-eventos "$QUEUE_ARN" route_started_event route_completed_event
 suscribir fleetops_maintenance_events "$QUEUE_ARN" maintenance_completed_event
 suscribir fleetops_fuel_events "$QUEUE_ARN" fuel_record_registered_event
 suscribir fleetops_incident_events "$QUEUE_ARN" minor_incident_reported_event severe_incident_reported_event

@@ -31,7 +31,12 @@ class ServicioReporteTest {
 
     private final ExecutorService pool = Executors.newFixedThreadPool(8);
     private final SimpleMeterRegistry metricas = new SimpleMeterRegistry();
-    private final PuertoFuentesHttp http = mock(PuertoFuentesHttp.class);
+    private final PuertoFuentesHttp http = org.mockito.Mockito.spy(new PuertoFuentesHttp() {
+        @Override
+        public List<SolicitudConsulta> consultas(PeriodoConsulta periodo, String correlationId) {
+            return List.of();
+        }
+    });
     private final PuertoBaseLectura base = mock(PuertoBaseLectura.class);
     private final CalculadorKpi calculador = (resultados, periodo, reporte) ->
             resultados.dato(Fuente.VEHICULOS, "resumen", Integer.class).ifPresent(v -> reporte.poner("total_flota", v));
@@ -140,6 +145,19 @@ class ServicioReporteTest {
         ServicioReporte servicio = servicio(Duration.ZERO);
 
         assertThatThrownBy(() -> servicio.generar("AYER", null, null, "c")).isInstanceOf(RangoInvalidoException.class);
-        verify(http, org.mockito.Mockito.never()).consultas(any(), any());
+        verify(http, org.mockito.Mockito.never()).consultas(any(), any(), any());
+    }
+
+    @Test
+    void propagaElTokenDeAutorizacionAlPuertoHttp() {
+        when(http.consultas(any(), eq("corr-jwt"), eq("Bearer tok-xyz")))
+                .thenReturn(List.of(ok(Fuente.VEHICULOS, 120)));
+        when(base.consulta(any())).thenReturn(ok(Fuente.BASE_LECTURA, "ok"));
+
+        ReporteDisponibilidad reporte = servicio(Duration.ZERO)
+                .generar("HOY", null, null, "corr-jwt", "Bearer tok-xyz");
+
+        assertThat(reporte.kpi("total_flota")).isEqualTo(120);
+        verify(http).consultas(any(), eq("corr-jwt"), eq("Bearer tok-xyz"));
     }
 }
