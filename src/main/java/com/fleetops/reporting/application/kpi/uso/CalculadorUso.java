@@ -95,7 +95,7 @@ public class CalculadorUso implements CalculadorKpi {
             return Optional.empty();
         }
         JsonNode contenido = cuerpo.get("contenido");
-        if (contenido == null || !contenido.isArray() || contenido.size() < total.get()) {
+        if (contenido == null || !contenido.isArray() || contenido.size() != total.get()) {
             return Optional.empty();
         }
         BigDecimal suma = BigDecimal.ZERO;

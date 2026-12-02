@@ -128,7 +128,8 @@ public class ClienteHttpFuentes {
             return primera;
         }
         ArrayNode acumulado = json.createArrayNode();
-        acumulado.addAll((ArrayNode) contenidoInicial);
+        java.util.Set<String> idsVistos = new java.util.HashSet<>();
+        agregarSinDuplicados((ArrayNode) contenidoInicial, idsVistos, acumulado);
         int pagina = 1;
         while (acumulado.size() < total) {
             Map<String, String> params = new LinkedHashMap<>(consulta.parametros());
@@ -136,20 +137,33 @@ public class ClienteHttpFuentes {
             ConsultaHttp siguiente = new ConsultaHttp(consulta.fuente(), consulta.id(), consulta.ruta(), params,
                     consulta.camposRequeridos(), consulta.numerico(), true);
             JsonNode respuesta = pedirJson(siguiente, correlationId, authorization);
-            if (!esListadoPaginado(respuesta)) {
-                throw new FuenteFallidaException("la página " + pagina + " no trae contenido y total válidos");
+            if (!esListadoPaginado(respuesta) || respuesta.get("total").asLong() != total) {
+                throw new FuenteFallidaException("la página " + pagina + " es inconsistente con el listado inicial");
             }
             ArrayNode items = (ArrayNode) respuesta.get("contenido");
             if (items.isEmpty()) {
                 break;
             }
-            acumulado.addAll(items);
+            agregarSinDuplicados(items, idsVistos, acumulado);
             pagina++;
         }
         ObjectNode combinado = json.createObjectNode();
         combinado.set("contenido", acumulado);
         combinado.put("total", total);
         return combinado;
+    }
+
+    private static void agregarSinDuplicados(ArrayNode items, java.util.Set<String> idsVistos, ArrayNode destino) {
+        for (JsonNode item : items) {
+            if (item != null && item.isObject()) {
+                JsonNode id = item.has("id") ? item.get("id")
+                        : (item.has("ruta_id") ? item.get("ruta_id") : item.get("route_id"));
+                if (id != null && id.isString() && !idsVistos.add(id.asString())) {
+                    throw new FuenteFallidaException("elemento duplicado entre páginas del listado");
+                }
+            }
+            destino.add(item);
+        }
     }
 
     private URI construirUri(ConsultaHttp consulta) {
