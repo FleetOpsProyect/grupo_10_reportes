@@ -10,7 +10,10 @@ import com.fleetops.reporting.application.kpi.CalculadorKpi;
 import com.fleetops.reporting.application.kpi.Formato;
 import com.fleetops.reporting.application.kpi.LectorResumen;
 import com.fleetops.reporting.config.AliasResumen;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.core.annotation.Order;
@@ -20,8 +23,9 @@ import tools.jackson.databind.JsonNode;
 /**
  * HU-06 · Uso operativo de la flota.
  * <ul>
- *   <li>Estado actual (HTTP): GET /rutas (distancia_total_km y rutas_en_curso del resumen) y asignaciones pendientes
- *       de GET /assignment/active (la misma llamada de la HU-03).</li>
+ *   <li>Estado actual (HTTP): GET /route de Telemetría (G6) con soporte tanto para el contrato real paginado
+ *       ({@code {contenido, total}} + {@code GET /route?estado=EN_CURSO&page=0&size=1}) como para bloque
+ *       {@code summary/resumen}, y asignaciones pendientes de GET /assignment/active (misma llamada de la HU-03).</li>
  *   <li>Período (base de lectura): km recorridos, rutas iniciadas, finalizadas e interrumpidas y duración promedio,
  *       a partir de route_started_event y route_completed_event de Telemetría. km_recorridos_periodo se omite sin rango.</li>
  * </ul>
@@ -31,6 +35,7 @@ import tools.jackson.databind.JsonNode;
 public class CalculadorUso implements CalculadorKpi {
 
     public static final String PROYECCION = "uso";
+    private static final List<String> TOTAL_LISTADO = List.of("total", "total_elements");
 
     private final AliasResumen alias;
 
@@ -67,13 +72,58 @@ public class CalculadorUso implements CalculadorKpi {
             return;
         }
         Optional<JsonNode> bloque = LectorResumen.bloque(cuerpo.get());
-        Optional<Double> distancia = bloque.flatMap(b -> LectorResumen.numero(b, alias.de("telemetria", "distancia")));
-        Optional<Long> enCurso = bloque.flatMap(b -> LectorResumen.entero(b, alias.de("telemetria", "encurso")));
+        Optional<BigDecimal> distancia = bloque.isPresent()
+                ? bloque.flatMap(b -> LectorResumen.numero(b, alias.de("telemetria", "distancia")))
+                        .filter(d -> d >= 0)
+                        .map(d -> Formato.redondear(d, 2))
+                : distanciaDesdeListado(cuerpo.get());
+        Optional<JsonNode> nodoEnCurso = resultados.dato(Fuente.TELEMETRIA, Consultas.EN_CURSO, JsonNode.class);
+        Optional<Long> enCurso = nodoEnCurso.isPresent()
+                ? LectorResumen.entero(nodoEnCurso.get(), TOTAL_LISTADO)
+                : bloque.flatMap(b -> LectorResumen.entero(b, alias.de("telemetria", "encurso")));
         if (distancia.isEmpty() || enCurso.isEmpty()) {
             resultados.registrarFallo(Fuente.TELEMETRIA);
             return;
         }
-        reporte.poner("distancia_total_recorrida_km", Formato.redondear(Math.max(0, distancia.get()), 2));
+        reporte.poner("distancia_total_recorrida_km", distancia.get());
         reporte.poner("rutas_en_curso", enCurso.get());
+    }
+
+    private static Optional<BigDecimal> distanciaDesdeListado(JsonNode cuerpo) {
+        Optional<Long> total = LectorResumen.entero(cuerpo, TOTAL_LISTADO);
+        JsonNode contenido = cuerpo.get("contenido");
+        if (total.isEmpty() || contenido == null || !contenido.isArray() || contenido.size() < total.get()) {
+            return Optional.empty();
+        }
+        BigDecimal suma = BigDecimal.ZERO;
+        for (JsonNode ruta : contenido) {
+            if (ruta == null || !ruta.isObject()) {
+                return Optional.empty();
+            }
+            Optional<BigDecimal> km = distanciaRuta(ruta);
+            if (km.isEmpty()) {
+                return Optional.empty();
+            }
+            suma = suma.add(km.get());
+        }
+        return Optional.of(suma.setScale(2, RoundingMode.HALF_UP));
+    }
+
+    private static Optional<BigDecimal> distanciaRuta(JsonNode ruta) {
+        JsonNode campoKm = ruta.has("distancia_recorrida_km")
+                ? ruta.get("distancia_recorrida_km")
+                : ruta.get("distance_km");
+        if (campoKm == null || campoKm.isNull()) {
+            JsonNode estado = ruta.has("estado") ? ruta.get("estado") : ruta.get("route_status");
+            String textoEstado = estado != null && estado.isString() ? estado.asString() : "";
+            if ("EN_CURSO".equalsIgnoreCase(textoEstado) || "IN_PROGRESS".equalsIgnoreCase(textoEstado)) {
+                return Optional.of(BigDecimal.ZERO);
+            }
+            return Optional.empty();
+        }
+        if (!campoKm.isNumber() || campoKm.decimalValue().signum() < 0) {
+            return Optional.empty();
+        }
+        return Optional.of(campoKm.decimalValue());
     }
 }

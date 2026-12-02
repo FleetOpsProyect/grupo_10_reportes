@@ -5,6 +5,8 @@ public final class Consultas {
 
     /** Listado con page=0&amp;size=1 para leer el bloque summary/resumen (estado actual). */
     public static final String RESUMEN = "resumen";
+    /** Conteo de rutas activas: GET /route?estado=EN_CURSO&amp;page=0&amp;size=1. */
+    public static final String EN_CURSO = "en_curso";
     /** GET /notifications/status. */
     public static final String ESTADO = "estado";
     /** Respaldo HTTP del período (incidentes, combustible, notificaciones). */

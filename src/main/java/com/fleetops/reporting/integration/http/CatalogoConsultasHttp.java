@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 /**
  * Qué endpoints se llaman para un período (modelo híbrido, HU-02).
  * <ul>
- *   <li>Estado actual, siempre por HTTP (9 llamadas): Vehículos, Asignaciones, Mantenimiento, Telemetría,
- *       estado de Notificaciones y 4 de Documentación.</li>
+ *   <li>Estado actual, siempre por HTTP (10 llamadas): Vehículos, Asignaciones, Mantenimiento, 2 de Telemetría
+ *       (listado y conteo EN_CURSO), estado de Notificaciones y 4 de Documentación.</li>
  *   <li>Respaldo del período (3 llamadas más), solo sin rango o con un rango que empieza antes de
  *       REPORTES_EVENTOS_DESDE: Incidentes, Combustible y el listado de Notificaciones.</li>
  * </ul>
@@ -32,6 +32,7 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
 
     private static final List<String> BLOQUE_RESUMEN = List.of("summary", "resumen");
     private static final List<String> TOTAL_ELEMENTOS = List.of("total_elements");
+    private static final List<String> TOTAL_RUTAS = List.of("total", "total_elements");
     private static final String VEHICULO = "VEHICLE";
     private static final String CONDUCTOR = "DRIVER";
 
@@ -43,8 +44,14 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
 
     @Override
     public List<SolicitudConsulta> consultas(PeriodoConsulta periodo, String correlationId) {
+        return consultas(periodo, correlationId, null);
+    }
+
+    @Override
+    public List<SolicitudConsulta> consultas(PeriodoConsulta periodo, String correlationId, String authorization) {
         return planificar(periodo).stream()
-                .map(c -> new SolicitudConsulta(c.fuente(), c.id(), () -> cliente.consultar(c, correlationId)))
+                .map(c -> new SolicitudConsulta(c.fuente(), c.id(),
+                        () -> cliente.consultar(c, correlationId, authorization)))
                 .toList();
     }
 
@@ -55,7 +62,11 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
         consultas.add(resumen(Fuente.VEHICULOS, "/vehiculos"));
         consultas.add(resumen(Fuente.ASIGNACIONES, "/assignment/active"));
         consultas.add(resumen(Fuente.MANTENIMIENTO, "/maintenance"));
-        consultas.add(resumen(Fuente.TELEMETRIA, "/route"));
+        // Telemetría (G6): GET /route responde {contenido, page, size, total} sin summary; acepta summary si se agrega
+        consultas.add(new ConsultaHttp(Fuente.TELEMETRIA, ID_RESUMEN, "/route",
+                parametros("page", "0", "size", "100"), BLOQUE_RESUMEN, false, true));
+        consultas.add(new ConsultaHttp(Fuente.TELEMETRIA, Consultas.EN_CURSO, "/route",
+                parametros("estado", "EN_CURSO", "page", "0", "size", "1"), TOTAL_RUTAS, true));
         consultas.add(new ConsultaHttp(Fuente.NOTIFICACIONES, ID_ESTADO, "/notifications/status", Map.of(),
                 List.of("critical_alerts_pending"), true));
         for (String dueno : List.of(VEHICULO, CONDUCTOR)) {
