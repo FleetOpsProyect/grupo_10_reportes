@@ -14,11 +14,11 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * HU-06 · RutaFinalizadaEvent (Telemetría y Rutas, G6) → cierra la ruta en proyeccion_rutas con su distancia.
+ * HU-06 · route_completed_event (Telemetría y Rutas, G6) → cierra la ruta en proyeccion_rutas con su distancia.
  * <p>
  * Llega al terminar la ruta (FINALIZADA) o al cerrarla por una interrupción (INTERRUMPIDA); en los dos casos se
  * recorrieron kilómetros. El fin de una ruta se registra una sola vez: si llega dos veces, la segunda no cambia nada.
- * Si llega antes que el inicio, crea la fila completa. Acepta también route_finished_event y campos en inglés.
+ * Si llega antes que el inicio, crea la fila completa. Acepta también RutaFinalizadaEvent y route_finished_event, y campos en español o en inglés.
  */
 @Component
 public class ManejadorRutaFinalizada extends ManejadorProyeccion {
@@ -26,7 +26,7 @@ public class ManejadorRutaFinalizada extends ManejadorProyeccion {
     private static final Set<String> ESTADOS = Set.of("FINALIZADA", "INTERRUMPIDA");
 
     public ManejadorRutaFinalizada(JdbcTemplate jdbc) {
-        super(jdbc, "proyeccion_rutas", "RutaFinalizadaEvent", "route_finished_event");
+        super(jdbc, "proyeccion_rutas", "route_completed_event", "RutaFinalizadaEvent", "route_finished_event");
     }
 
     @Override
