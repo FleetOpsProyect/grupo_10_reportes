@@ -86,6 +86,8 @@ class CalculadorUsoTest {
         for (String listadoInvalido : new String[]{
                 // página incompleta (total mayor que los elementos disponibles)
                 "{\"contenido\":[{\"distancia_recorrida_km\":5.0,\"estado\":\"FINALIZADA\"}],\"total\":2}",
+                // más elementos que total
+                "{\"contenido\":[{\"distancia_recorrida_km\":5.0,\"estado\":\"FINALIZADA\"}],\"total\":0}",
                 // ruta cerrada con distancia nula
                 "{\"contenido\":[{\"distancia_recorrida_km\":null,\"estado\":\"FINALIZADA\"}],\"total\":1}",
                 // distancia negativa

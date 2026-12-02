@@ -131,10 +131,17 @@ class ClienteHttpFuentesTest {
     }
 
     @Test
-    void fallaSiUnaPaginaSecundariaNoEsUnListadoPaginadoValido() {
+    void fallaSiUnaPaginaSecundariaEsInconsistenteOTraeDuplicados() {
         cuerpoPorQuery.put("page=0&size=2", "{\"contenido\":[{\"id\":\"1\"}],\"page\":0,\"size\":2,\"total\":2}");
         cuerpoPorQuery.put("page=1&size=2", "{\"mensaje\":\"incompleto\"}");
+        assertThatThrownBy(() -> cliente.consultar(rutasPaginadas, "c"))
+                .isInstanceOf(FuenteFallidaException.class);
 
+        cuerpoPorQuery.put("page=1&size=2", "{\"contenido\":[{\"id\":\"2\"}],\"page\":1,\"size\":2,\"total\":3}");
+        assertThatThrownBy(() -> cliente.consultar(rutasPaginadas, "c"))
+                .isInstanceOf(FuenteFallidaException.class);
+
+        cuerpoPorQuery.put("page=1&size=2", "{\"contenido\":[{\"id\":\"1\"}],\"page\":1,\"size\":2,\"total\":2}");
         assertThatThrownBy(() -> cliente.consultar(rutasPaginadas, "c"))
                 .isInstanceOf(FuenteFallidaException.class);
     }
