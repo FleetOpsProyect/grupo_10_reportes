@@ -41,7 +41,7 @@ class CalculadorUsoTest {
     }
 
     @Test
-    void llenaElEstadoActualYElPeriodo() {
+    void llenaElEstadoActualYElPeriodoDesdeResumen() {
         var reporte = new ReporteDisponibilidad(MES, "x");
 
         calculador.calcular(completo(), MES, reporte);
@@ -52,6 +52,76 @@ class CalculadorUsoTest {
         assertThat(reporte.kpi("km_recorridos_periodo")).isEqualTo(new BigDecimal("125.50"));
         assertThat(reporte.kpi("rutas_periodo")).isEqualTo(Map.of("iniciadas", 6L, "finalizadas", 4L, "interrumpidas", 1L));
         assertThat(reporte.kpi("duracion_promedio_ruta_minutos")).isEqualTo(new BigDecimal("42.5"));
+    }
+
+    @Test
+    void llenaElEstadoActualDesdeElListadoPaginadoRealDeTelemetria() {
+        ResultadosFuentes r = new ResultadosFuentes();
+        r.registrarExito(Fuente.TELEMETRIA, Consultas.RESUMEN, json.readTree("""
+                {
+                  "contenido": [
+                    {"id": "r1", "distancia_recorrida_km": 1.33, "estado": "FINALIZADA"},
+                    {"id": "r2", "distancia_recorrida_km": 11.12, "estado": "INTERRUMPIDA"},
+                    {"id": "r3", "distancia_recorrida_km": null, "estado": "EN_CURSO"},
+                    {"id": "r4", "distance_km": 2.5, "route_status": "COMPLETED"},
+                    {"id": "r5", "distance_km": null, "route_status": "IN_PROGRESS"}
+                  ],
+                  "page": 0,
+                  "size": 100,
+                  "total": 5
+                }"""));
+        r.registrarExito(Fuente.TELEMETRIA, Consultas.EN_CURSO,
+                json.readTree("{\"contenido\":[],\"page\":0,\"size\":1,\"total\":2}"));
+        var reporte = new ReporteDisponibilidad(MES, "x");
+
+        calculador.calcular(r, MES, reporte);
+
+        assertThat(r.codigosNoDisponibles()).isEmpty();
+        assertThat(reporte.kpi("distancia_total_recorrida_km")).isEqualTo(new BigDecimal("14.95"));
+        assertThat(reporte.kpi("rutas_en_curso")).isEqualTo(2L);
+    }
+
+    @Test
+    void rechazaListadoPaginadoIncompletoOConDatosMalFormados() {
+        for (String listadoInvalido : new String[]{
+                // página incompleta (total mayor que los elementos disponibles)
+                "{\"contenido\":[{\"distancia_recorrida_km\":5.0,\"estado\":\"FINALIZADA\"}],\"total\":2}",
+                // ruta cerrada con distancia nula
+                "{\"contenido\":[{\"distancia_recorrida_km\":null,\"estado\":\"FINALIZADA\"}],\"total\":1}",
+                // distancia negativa
+                "{\"contenido\":[{\"distancia_recorrida_km\":-1.0,\"estado\":\"FINALIZADA\"}],\"total\":1}",
+                // distancia como texto
+                "{\"contenido\":[{\"distancia_recorrida_km\":\"1.33\",\"estado\":\"FINALIZADA\"}],\"total\":1}",
+                // elemento que no es objeto
+                "{\"contenido\":[123],\"total\":1}",
+                // sin arreglo contenido
+                "{\"total\":0}"
+        }) {
+            ResultadosFuentes r = new ResultadosFuentes();
+            r.registrarExito(Fuente.TELEMETRIA, Consultas.RESUMEN, json.readTree(listadoInvalido));
+            r.registrarExito(Fuente.TELEMETRIA, Consultas.EN_CURSO, json.readTree("{\"total\":0}"));
+            var reporte = new ReporteDisponibilidad(MES, "x");
+
+            calculador.calcular(r, MES, reporte);
+
+            assertThat(r.codigosNoDisponibles()).containsExactly("telemetria");
+            assertThat(reporte.kpi("distancia_total_recorrida_km")).isNull();
+            assertThat(reporte.kpi("rutas_en_curso")).isNull();
+        }
+    }
+
+    @Test
+    void rechazaConteoEnCursoMalFormado() {
+        ResultadosFuentes r = new ResultadosFuentes();
+        r.registrarExito(Fuente.TELEMETRIA, Consultas.RESUMEN, json.readTree("{\"contenido\":[],\"total\":0}"));
+        r.registrarExito(Fuente.TELEMETRIA, Consultas.EN_CURSO, json.readTree("{\"total\":\"dos\"}"));
+        var reporte = new ReporteDisponibilidad(MES, "x");
+
+        calculador.calcular(r, MES, reporte);
+
+        assertThat(r.codigosNoDisponibles()).containsExactly("telemetria");
+        assertThat(reporte.kpi("distancia_total_recorrida_km")).isNull();
+        assertThat(reporte.kpi("rutas_en_curso")).isNull();
     }
 
     @Test

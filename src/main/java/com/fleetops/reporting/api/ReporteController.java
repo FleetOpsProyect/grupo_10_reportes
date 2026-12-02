@@ -53,6 +53,7 @@ public class ReporteController {
             @Parameter(description = "AAAA-MM-DD; obligatorio con PERSONALIZADO")
             @RequestParam(name = "fecha_hasta", required = false) String fechaHasta,
             HttpServletRequest peticion) {
-        return servicio.generar(rango, fechaDesde, fechaHasta, FiltroCorrelacion.de(peticion));
+        return servicio.generar(rango, fechaDesde, fechaHasta, FiltroCorrelacion.de(peticion),
+                CabeceraAutorizacion.de(peticion));
     }
 }
