@@ -7,4 +7,8 @@ import java.util.List;
 public interface PuertoFuentesHttp {
 
     List<SolicitudConsulta> consultas(PeriodoConsulta periodo, String correlationId);
+
+    default List<SolicitudConsulta> consultas(PeriodoConsulta periodo, String correlationId, String authorization) {
+        return consultas(periodo, correlationId);
+    }
 }
