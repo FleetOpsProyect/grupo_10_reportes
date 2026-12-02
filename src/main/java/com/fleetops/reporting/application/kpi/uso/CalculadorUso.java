@@ -91,8 +91,11 @@ public class CalculadorUso implements CalculadorKpi {
 
     private static Optional<BigDecimal> distanciaDesdeListado(JsonNode cuerpo) {
         Optional<Long> total = LectorResumen.entero(cuerpo, TOTAL_LISTADO);
+        if (total.isEmpty()) {
+            return Optional.empty();
+        }
         JsonNode contenido = cuerpo.get("contenido");
-        if (total.isEmpty() || contenido == null || !contenido.isArray() || contenido.size() < total.get()) {
+        if (contenido == null || !contenido.isArray() || contenido.size() < total.get()) {
             return Optional.empty();
         }
         BigDecimal suma = BigDecimal.ZERO;

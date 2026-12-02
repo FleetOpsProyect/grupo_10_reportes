@@ -95,7 +95,9 @@ class CalculadorUsoTest {
                 // elemento que no es objeto
                 "{\"contenido\":[123],\"total\":1}",
                 // sin arreglo contenido
-                "{\"total\":0}"
+                "{\"total\":0}",
+                // sin campo total
+                "{\"contenido\":[]}"
         }) {
             ResultadosFuentes r = new ResultadosFuentes();
             r.registrarExito(Fuente.TELEMETRIA, Consultas.RESUMEN, json.readTree(listadoInvalido));
