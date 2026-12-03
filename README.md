@@ -35,7 +35,8 @@ src/main/java/com/fleetops/reporting
 │       ├── combustible/      HU-05 · proyeccion_combustible
 │       ├── telemetria/       HU-06 · proyeccion_rutas
 │       ├── incidentes/       HU-07 · proyeccion_incidentes
-│       └── notificaciones/   HU-08 · proyeccion_alertas
+│       ├── notificaciones/   HU-08 · proyeccion_alertas
+│       └── documentos/       HU-09 · proyeccion_documentos
 └── config/                   Propiedades reporting.*, pools propios, cliente SQS y OpenAPI
 src/main/resources
 ├── application.yml           Configuración (variables de entorno o .env en local)
@@ -52,7 +53,7 @@ Cada paquete tiene un `package-info.java` que explica qué va ahí.
 - `GET /reportes/disponibilidad` con `rango` opcional (`HOY`, `SEMANA_ACTUAL`, `MES_ACTUAL`, `PERSONALIZADO` con `fecha_desde` y `fecha_hasta`), en hora de Colombia. La respuesta trae siempre todos los campos del contrato, más `periodo`, `fuentes_no_disponibles` y `fecha_generacion`.
 - Errores con el JSON común: 400 `RANGO_INVALIDO`, 405 `METODO_NO_PERMITIDO`, 503 `FUENTES_NO_DISPONIBLES` y 500 `ERROR_INTERNO` sin trazas.
 - Todas las fuentes se consultan en paralelo, en un pool propio, con timeout y un Circuit Breaker por fuente. Si una falla, sus KPIs van en `null` y aparece en `fuentes_no_disponibles`. Si fallan todas, responde 503.
-- Modelo híbrido: si el rango empieza en `REPORTES_EVENTOS_DESDE` o después, el período sale de la base de lectura (10 llamadas HTTP). Si no, salen también los 3 respaldos del período (13 llamadas).
+- Modelo híbrido: si el rango empieza en `REPORTES_EVENTOS_DESDE` o después, el período sale de la base de lectura (6 llamadas HTTP). Si no, salen también los 3 respaldos del período (9 llamadas).
 - Consumo de las dos colas con long polling, idempotencia por `event_id` en `eventos_procesados` y DLQ para mensajes inválidos.
 - `X-Correlation-Id` y propagación segura de `Authorization: Bearer <JWT>` hacia las fuentes HTTP, logs en JSON en producción, caché de reportes completos, métricas propias en `/metrics` y contrato OpenAPI en `/docs`.
 
@@ -62,7 +63,7 @@ Cada paquete tiene un `package-info.java` que explica qué va ahí.
 - **HU-06 · Uso de la flota:** distancia total y rutas en curso desde `GET /route` de Telemetría (soporta tanto su contrato paginado `{contenido, total}` + `estado=EN_CURSO` como bloque `summary`/`resumen`), asignaciones pendientes desde `GET /assignment/active`; km del período, rutas iniciadas, finalizadas e interrumpidas y duración promedio desde `route_started_event` y `route_completed_event` de Telemetría (topic `fleetops-eventos`, en `us-east-2` suscrito hacia `reporting_queue`) (`proyeccion_rutas`). Reemplaza al evento de odómetro de Vehículos.
 - **HU-07 · Incidentes:** total, leves y graves del período desde `minor_`/`severe_incident_reported_event` (`proyeccion_incidentes`), o desde `total` y `summary.by_severity` de `GET /incidents` como respaldo; top 5 de vehículos siempre desde los eventos.
 - **HU-08 · Alertas:** alertas críticas pendientes, alertas por severidad y envíos de hoy desde `GET /notifications/status`; alertas y envíos del período desde los 4 eventos de la cola FIFO (`proyeccion_alertas`, una fila por notificación), o desde el `summary` de `GET /notifications` como respaldo; tiempo promedio de atención por `alert_id`, general y por severidad.
-- **HU-09 · Documentos:** por vencer en 30 días y vencidos, de vehículos y conductores, con 4 llamadas a Documentación (`total_elements`). Sin eventos en el MVP: "por vencer" depende de la fecha de hoy y G1 ya lo calcula.
+- **HU-09 · Documentos:** por vencer en 30 días y vencidos, de vehículos y conductores, desde `document_registered_event`, `document_expiring_soon_event`, `document_expired_event` y `document_renewed_event` (topic `fleetops_document_events`) (`proyeccion_documentos`, una fila por documento con control de orden por `occurred_at`; estado actual en hora de Colombia, `PROPERTY_CARD` y reemplazados nunca cuentan). Reemplaza a las 4 llamadas HTTP de Documentación. *Pendiente:* para que esos eventos lleguen en local hay que agregar en `docker/localstack/init-aws.sh` la suscripción `suscribir fleetops_document_events "$QUEUE_ARN" document_registered_event document_expiring_soon_event document_expired_event document_renewed_event` (no se agregó para no tocar el script de SQS; en AWS real la suscripción se crea fuera de este repositorio). *Limitación:* G1 todavía no publica `document_renewed_event` ni el paso diario a EXPIRED (HU-DOC-07).
 
 Cada HU de indicadores agrega un `CalculadorKpi` (cálculo), un `LectorProyeccion` (lectura del período) y un `ManejadorEvento` (consumo) con su migración. Los KPIs de las HU que todavía no están salen en `null`, y un evento sin manejador se manda a la DLQ en vez de perderse.
 

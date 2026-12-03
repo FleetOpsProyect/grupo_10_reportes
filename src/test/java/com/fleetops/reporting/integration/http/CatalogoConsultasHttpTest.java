@@ -24,7 +24,7 @@ class CatalogoConsultasHttpTest {
 
         List<ConsultaHttp> consultas = catalogo.planificar(periodo);
 
-        assertThat(consultas).hasSize(10);
+        assertThat(consultas).hasSize(6);
         assertThat(consultas).extracting(ConsultaHttp::fuente)
                 .doesNotContain(Fuente.INCIDENTES, Fuente.COMBUSTIBLE);
         assertThat(consultas).extracting(ConsultaHttp::ruta).doesNotContain("/notifications");
@@ -36,7 +36,7 @@ class CatalogoConsultasHttpTest {
 
         List<ConsultaHttp> consultas = catalogo.planificar(periodo);
 
-        assertThat(consultas).hasSize(13);
+        assertThat(consultas).hasSize(9);
         ConsultaHttp incidentes = consultas.stream().filter(c -> c.fuente() == Fuente.INCIDENTES).findFirst().orElseThrow();
         assertThat(incidentes.ruta()).isEqualTo("/incidents");
         assertThat(incidentes.parametros()).containsEntry("reported_from", "2026-10-01T00:00:00-05:00").containsEntry("reported_to", "2026-10-31T23:59:59-05:00");
@@ -48,7 +48,7 @@ class CatalogoConsultasHttpTest {
     void sinRangoLosRespaldosNoLlevanFechas() {
         List<ConsultaHttp> consultas = catalogo.planificar(PeriodoConsulta.sinRango());
 
-        assertThat(consultas).hasSize(13);
+        assertThat(consultas).hasSize(9);
         assertThat(consultas).filteredOn(c -> c.fuente() == Fuente.COMBUSTIBLE)
                 .allSatisfy(c -> assertThat(c.parametros()).doesNotContainKeys("date_from", "date_to"));
     }
@@ -59,7 +59,6 @@ class CatalogoConsultasHttpTest {
 
         assertThat(consultas).filteredOn(c -> c.ruta().equals("/vehiculos")).singleElement()
                 .satisfies(c -> assertThat(c.parametros()).containsEntry("page", "0").containsEntry("size", "1"));
-        assertThat(consultas).filteredOn(c -> c.fuente() == Fuente.DOCUMENTACION).hasSize(4);
 
         List<ConsultaHttp> telemetria = consultas.stream().filter(c -> c.fuente() == Fuente.TELEMETRIA).toList();
         assertThat(telemetria).hasSize(2);

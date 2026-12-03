@@ -16,14 +16,4 @@ public final class Consultas {
 
     private Consultas() {
     }
-
-    /** Documentos por vencer de un tipo de dueño (VEHICLE o DRIVER). */
-    public static String porVencer(String dueno) {
-        return "por_vencer_" + dueno;
-    }
-
-    /** Documentos vencidos de un tipo de dueño (VEHICLE o DRIVER). */
-    public static String vencidos(String dueno) {
-        return "vencidos_" + dueno;
-    }
 }

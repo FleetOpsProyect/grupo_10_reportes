@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 /**
  * Qué endpoints se llaman para un período (modelo híbrido, HU-02).
  * <ul>
- *   <li>Estado actual, siempre por HTTP (10 llamadas): Vehículos, Asignaciones, Mantenimiento, 2 de Telemetría
- *       (listado y conteo EN_CURSO), estado de Notificaciones y 4 de Documentación.</li>
+ *   <li>Estado actual, siempre por HTTP (6 llamadas): Vehículos, Asignaciones, Mantenimiento, 2 de Telemetría
+ *       (listado y conteo EN_CURSO) y estado de Notificaciones.</li>
  *   <li>Respaldo del período (3 llamadas más), solo sin rango o con un rango que empieza antes de
  *       REPORTES_EVENTOS_DESDE: Incidentes, Combustible y el listado de Notificaciones.</li>
  * </ul>
@@ -31,10 +31,7 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
     private static final String FIN_DIA = "T23:59:59-05:00";
 
     private static final List<String> BLOQUE_RESUMEN = List.of("summary", "resumen");
-    private static final List<String> TOTAL_ELEMENTOS = List.of("total_elements");
     private static final List<String> TOTAL_RUTAS = List.of("total", "total_elements");
-    private static final String VEHICULO = "VEHICLE";
-    private static final String CONDUCTOR = "DRIVER";
 
     private final ClienteHttpFuentes cliente;
 
@@ -69,12 +66,6 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
                 parametros("estado", "EN_CURSO", "page", "0", "size", "1"), TOTAL_RUTAS, true));
         consultas.add(new ConsultaHttp(Fuente.NOTIFICACIONES, ID_ESTADO, "/notifications/status", Map.of(),
                 List.of("critical_alerts_pending"), true));
-        for (String dueno : List.of(VEHICULO, CONDUCTOR)) {
-            consultas.add(new ConsultaHttp(Fuente.DOCUMENTACION, Consultas.porVencer(dueno), "/documents/expiring-soon",
-                    parametros("days", "30", "owner_type", dueno, "page", "0", "size", "1"), TOTAL_ELEMENTOS, true));
-            consultas.add(new ConsultaHttp(Fuente.DOCUMENTACION, Consultas.vencidos(dueno), "/documents",
-                    parametros("status", "EXPIRED", "owner_type", dueno, "page", "0", "size", "1"), TOTAL_ELEMENTOS, true));
-        }
         // Respaldo del período (HU-05, HU-07, HU-08) cuando no lo cubre la base de lectura
         if (!periodo.cubiertoPorEventos()) {
             // Incidentes y Combustible filtran con fecha y hora ISO 8601 (-05:00); Notificaciones con AAAA-MM-DD

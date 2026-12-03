@@ -23,12 +23,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "reporting.timeout=1500ms",
         "reporting.cache-ttl=0s",
         "reporting.sqs.enabled=false",
+        // Aísla del REPORTES_EVENTOS_DESDE del .env local: sin esto HOY queda cubierto por eventos, solo se
+        // consultan 6 fuentes HTTP y el conteo de fuentes caídas falla solo en local (en CI no hay .env).
+        "reporting.eventos-desde=",
         "reporting.fuentes.vehiculos=http://127.0.0.1:9",
         "reporting.fuentes.asignaciones=http://127.0.0.1:9",
         "reporting.fuentes.mantenimiento=http://127.0.0.1:9",
         "reporting.fuentes.telemetria=http://127.0.0.1:9",
         "reporting.fuentes.notificaciones=http://127.0.0.1:9",
-        "reporting.fuentes.documentacion=http://127.0.0.1:9",
         "reporting.fuentes.incidentes=http://127.0.0.1:9",
         "reporting.fuentes.combustible=http://127.0.0.1:9"})
 @AutoConfigureMockMvc
@@ -49,8 +51,10 @@ class ArranqueAplicacionTest {
     void arrancaYRespondeConLaBaseDeLecturaAunqueLasFuentesHttpEstenCaidas() throws Exception {
         mvc.perform(get("/reportes/disponibilidad").param("rango", "HOY"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fuentes_no_disponibles.length()").value(8))
+                .andExpect(jsonPath("$.fuentes_no_disponibles.length()").value(7))
                 .andExpect(jsonPath("$.periodo.rango").value("HOY"))
-                .andExpect(jsonPath("$.total_flota").value(org.hamcrest.Matchers.nullValue()));
+                .andExpect(jsonPath("$.total_flota").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.documentos_por_vencer_30d.total").value(0))
+                .andExpect(jsonPath("$.documentos_vencidos.total").value(0));
     }
 }

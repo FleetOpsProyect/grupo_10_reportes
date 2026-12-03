@@ -10,7 +10,6 @@ public enum Fuente {
     MANTENIMIENTO("mantenimiento"),
     TELEMETRIA("telemetria"),
     NOTIFICACIONES("notificaciones"),
-    DOCUMENTACION("documentacion"),
     INCIDENTES("incidentes"),
     COMBUSTIBLE("combustible"),
     BASE_LECTURA("base_lectura");

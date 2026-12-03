@@ -1,6 +1,7 @@
 package com.fleetops.reporting.integration.messaging;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import tools.jackson.databind.JsonNode;
@@ -84,5 +85,20 @@ public final class CamposEvento {
 
     public static OffsetDateTime fechaOpcional(JsonNode data, String campo) {
         return textoOpcional(data, campo) == null ? null : fecha(data, campo);
+    }
+
+    /** Fecha sin zona (AAAA-MM-DD), como expiration_date de Documentación. */
+    public static LocalDate fechaLocal(JsonNode data, String campo) {
+        String valor = texto(data, campo);
+        try {
+            return LocalDate.parse(valor);
+        } catch (DateTimeParseException e) {
+            throw new MensajeInvalidoException("el campo " + campo + " no es una fecha AAAA-MM-DD", e);
+        }
+    }
+
+    /** null si no viene o viene null; si viene con otro tipo, el mensaje es inválido. */
+    public static LocalDate fechaLocalOpcional(JsonNode data, String campo) {
+        return textoOpcional(data, campo) == null ? null : fechaLocal(data, campo);
     }
 }
