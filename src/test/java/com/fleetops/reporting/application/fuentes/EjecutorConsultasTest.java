@@ -45,16 +45,16 @@ class EjecutorConsultasTest {
     void unaFuenteQueFallaQuedaUnaSolaVezEnNoDisponiblesYSusDatosNoSeUsan() {
         var resultados = ejecutor.ejecutar(List.of(
                 new SolicitudConsulta(Fuente.VEHICULOS, "resumen", () -> "ok"),
-                new SolicitudConsulta(Fuente.DOCUMENTACION, "por_vencer_VEHICLE", () -> 3),
-                new SolicitudConsulta(Fuente.DOCUMENTACION, "vencidos_VEHICLE", () -> {
+                new SolicitudConsulta(Fuente.INCIDENTES, "periodo_vehiculo", () -> 3),
+                new SolicitudConsulta(Fuente.INCIDENTES, "periodo_driver", () -> {
                     throw new FuenteFallidaException("respondió HTTP 500");
                 }),
-                new SolicitudConsulta(Fuente.DOCUMENTACION, "vencidos_DRIVER", () -> {
+                new SolicitudConsulta(Fuente.INCIDENTES, "periodo_flota", () -> {
                     throw new FuenteFallidaException("respondió HTTP 500");
                 })));
 
-        assertThat(resultados.codigosNoDisponibles()).containsExactly("documentacion");
-        assertThat(resultados.dato(Fuente.DOCUMENTACION, "por_vencer_VEHICLE", Integer.class)).isEmpty();
+        assertThat(resultados.codigosNoDisponibles()).containsExactly("incidentes");
+        assertThat(resultados.dato(Fuente.INCIDENTES, "periodo_vehiculo", Integer.class)).isEmpty();
         assertThat(resultados.disponible(Fuente.VEHICULOS)).isTrue();
         assertThat(resultados.todasFallaron()).isFalse();
     }

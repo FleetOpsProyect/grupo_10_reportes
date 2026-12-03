@@ -9,6 +9,8 @@ final class EjemplosOpenApi {
               "porcentaje_disponibilidad_flota": "72.0%", "porcentaje_flota_operativa": "92.0%",
               "ordenes_abiertas": 7, "porcentaje_mantenimiento_preventivo": "89.36%",
               "costo_total_combustible": 2350000.50, "incidentes_total": 4, "alertas_criticas_pendientes": 2,
+              "documentos_por_vencer_30d": {"total": 5, "VEHICLE": 3, "DRIVER": 2},
+              "documentos_vencidos": {"total": 2, "VEHICLE": 2, "DRIVER": 0},
               "periodo": {"rango": "MES_ACTUAL", "fecha_desde": "2026-11-01", "fecha_hasta": "2026-11-26",
                           "cubierto_por_eventos": true},
               "fuentes_no_disponibles": [],

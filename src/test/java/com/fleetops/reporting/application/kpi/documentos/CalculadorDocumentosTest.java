@@ -6,72 +6,52 @@ import com.fleetops.reporting.application.Fuente;
 import com.fleetops.reporting.application.PeriodoConsulta;
 import com.fleetops.reporting.application.ReporteDisponibilidad;
 import com.fleetops.reporting.application.fuentes.Consultas;
+import com.fleetops.reporting.application.fuentes.DatosBaseLectura;
 import com.fleetops.reporting.application.fuentes.ResultadosFuentes;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 class CalculadorDocumentosTest {
 
-    private final JsonMapper json = JsonMapper.builder().build();
     private final CalculadorDocumentos calculador = new CalculadorDocumentos();
     private final ReporteDisponibilidad reporte = new ReporteDisponibilidad(PeriodoConsulta.sinRango(), "x");
 
-    private void registrar(ResultadosFuentes r, String id, String cuerpo) {
-        r.registrarExito(Fuente.DOCUMENTACION, id, json.readTree(cuerpo));
+    private static Map<String, Long> conteo(long total, long vehiculos, long conductores) {
+        return Map.of("total", total, "VEHICLE", vehiculos, "DRIVER", conductores);
     }
 
-    private ResultadosFuentes completo() {
+    @Test
+    void leeLosConteosDesdeLaBaseDeLectura() {
         ResultadosFuentes r = new ResultadosFuentes();
-        registrar(r, Consultas.porVencer("VEHICLE"), "{\"horizon_days\":30,\"content\":[],\"total_elements\":4}");
-        registrar(r, Consultas.porVencer("DRIVER"), "{\"horizon_days\":30,\"content\":[],\"total_elements\":2}");
-        registrar(r, Consultas.vencidos("VEHICLE"), "{\"content\":[],\"total_elements\":1}");
-        registrar(r, Consultas.vencidos("DRIVER"), "{\"content\":[],\"total_elements\":0}");
-        return r;
+        r.registrarExito(Fuente.BASE_LECTURA, Consultas.LECTURA, new DatosBaseLectura(null,
+                Map.of(CalculadorDocumentos.PROYECCION, new DocumentosEstado(conteo(5, 3, 2), conteo(2, 2, 0)))));
+
+        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(reporte.kpi("documentos_por_vencer_30d")).isEqualTo(conteo(5, 3, 2));
+        assertThat(reporte.kpi("documentos_vencidos")).isEqualTo(conteo(2, 2, 0));
     }
 
     @Test
-    void sumaPorVencerYVencidosDeVehiculosYConductores() {
-        calculador.calcular(completo(), PeriodoConsulta.sinRango(), reporte);
-
-        assertThat(reporte.kpi("documentos_por_vencer_30d")).isEqualTo(Map.of("total", 6L, "VEHICLE", 4L, "DRIVER", 2L));
-        assertThat(reporte.kpi("documentos_vencidos")).isEqualTo(Map.of("total", 1L, "VEHICLE", 1L, "DRIVER", 0L));
-    }
-
-    @Test
-    void siDocumentacionFallaAmbosCamposQuedanEnNull() {
-        ResultadosFuentes r = completo();
-        r.registrarFallo(Fuente.DOCUMENTACION);
+    void siLaBaseDeLecturaFallaAmbosCamposQuedanEnNull() {
+        ResultadosFuentes r = new ResultadosFuentes();
+        r.registrarFallo(Fuente.BASE_LECTURA);
 
         calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
 
         assertThat(reporte.kpi("documentos_por_vencer_30d")).isNull();
         assertThat(reporte.kpi("documentos_vencidos")).isNull();
+        assertThat(r.codigosNoDisponibles()).containsExactly("base_lectura");
     }
 
     @Test
-    void unaRespuestaSinTotalElementsCuentaComoCaida() {
+    void sinResultadoDeDocumentosLosCamposQuedanEnNull() {
         ResultadosFuentes r = new ResultadosFuentes();
-        registrar(r, Consultas.porVencer("VEHICLE"), "{\"total_elements\":4}");
-        registrar(r, Consultas.porVencer("DRIVER"), "{\"content\":[]}");
-        registrar(r, Consultas.vencidos("VEHICLE"), "{\"total_elements\":1}");
-        registrar(r, Consultas.vencidos("DRIVER"), "{\"total_elements\":0}");
+        r.registrarExito(Fuente.BASE_LECTURA, Consultas.LECTURA, new DatosBaseLectura(null, Map.of()));
 
         calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
 
-        assertThat(r.codigosNoDisponibles()).containsExactly("documentacion");
         assertThat(reporte.kpi("documentos_por_vencer_30d")).isNull();
-    }
-
-    @Test
-    void unTotalQueSeDesbordaCuentaComoCaida() {
-        ResultadosFuentes r = completo();
-        registrar(r, Consultas.vencidos("VEHICLE"), "{\"total_elements\":9223372036854775807}");
-        registrar(r, Consultas.vencidos("DRIVER"), "{\"total_elements\":1}");
-
-        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
-
-        assertThat(r.codigosNoDisponibles()).containsExactly("documentacion");
         assertThat(reporte.kpi("documentos_vencidos")).isNull();
     }
 }
