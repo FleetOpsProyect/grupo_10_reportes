@@ -1,0 +1,127 @@
+# Pruebas de seguridad del microservicio de Reportes (alcance en docs/seguridad/ALCANCE.md).
+#   - ZAP: escaneo de API en modo seguro (-S), solo análisis pasivo y sin ataques activos.
+#   - Strix: agentes de IA en modo quick, con límite de presupuesto e instrucciones de alcance. Solo corre si
+#     existen la variable STRIX_LLM y el secreto STRIX_LLM_API_KEY.
+# Se lanza a mano (Actions → Seguridad → Run workflow) o en un PR que cambie este archivo o docs/seguridad.
+# Alguien del equipo debe supervisar cada ejecución y cancelarla si /readyz deja de responder.
+name: Seguridad
+
+on:
+  workflow_dispatch:
+    inputs:
+      ejecutar_strix:
+        description: "Ejecutar también Strix (gasta créditos del LLM)"
+        type: boolean
+        default: true
+      presupuesto_strix:
+        description: "Tope de gasto de Strix en USD (--max-budget)"
+        type: string
+        default: "2"
+  pull_request:
+    branches: [develop]
+    paths:
+      - ".github/workflows/seguridad.yml"
+      - "docs/seguridad/**"
+
+concurrency:
+  group: seguridad-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  OBJETIVO: https://reportes-ms.isroot.in
+
+jobs:
+  zap:
+    name: ZAP (API scan, modo seguro)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Comprobar que el servicio responde antes de empezar
+        run: curl -fsS --max-time 10 "$OBJETIVO/readyz"
+
+      # Se usa una copia del contrato con el servidor https:// del despliegue, para que ZAP no pruebe por http://
+      - name: Descargar el contrato OpenAPI
+        run: |
+          mkdir -p zap && chmod 777 zap
+          curl -fsS "$OBJETIVO/docs/openapi.json" -o zap/openapi-original.json
+          echo "Servidor declarado en el contrato: $(jq -r '.servers[0].url' zap/openapi-original.json)"
+          jq --arg url "$OBJETIVO" '.servers = [{"url": $url}]' zap/openapi-original.json > zap/openapi.json
+
+      - name: Escanear con ZAP (-S, sin escaneo activo)
+        run: |
+          docker run --rm -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -S -I \
+              -r zap-reporte.html -w zap-reporte.md -J zap-reporte.json
+
+      - name: Resumen en la ejecución
+        if: always()
+        run: |
+          if [ -f zap/zap-reporte.md ]; then cat zap/zap-reporte.md >> "$GITHUB_STEP_SUMMARY"; fi
+          curl -fsS --max-time 10 "$OBJETIVO/readyz" > /dev/null && echo "El servicio sigue respondiendo"
+
+      - name: Guardar reportes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reporte-zap
+          path: zap/
+          retention-days: 30
+
+  strix:
+    name: Strix (quick, con presupuesto)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: zap
+    if: github.event_name == 'pull_request' || inputs.ejecutar_strix
+    env:
+      STRIX_LLM: ${{ vars.STRIX_LLM }}
+      LLM_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+      PRESUPUESTO: ${{ inputs.presupuesto_strix || '2' }}
+    steps:
+      - name: Verificar configuración del LLM
+        id: config
+        run: |
+          if [ -z "$STRIX_LLM" ] || [ -z "$LLM_API_KEY" ]; then
+            echo "::warning::Strix no se ejecuta: falta la variable STRIX_LLM o el secreto STRIX_LLM_API_KEY."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Modelo: $STRIX_LLM · presupuesto: $PRESUPUESTO USD"
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.config.outputs.listo == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Instalar Strix
+        if: steps.config.outputs.listo == 'true'
+        run: pipx install strix-agent
+
+      # Código 2 = encontró vulnerabilidades (no es un fallo del job). El análisis se revisa en el reporte.
+      - name: Ejecutar Strix (código + API desplegada)
+        if: steps.config.outputs.listo == 'true'
+        run: |
+          set +e
+          strix -n --scan-mode quick --max-budget "$PRESUPUESTO" \
+            --instruction-file docs/seguridad/strix-instrucciones.md \
+            --target ./ --target "$OBJETIVO"
+          codigo=$?
+          echo "Strix terminó con código $codigo"
+          if [ "$codigo" -eq 1 ]; then exit 1; fi
+
+      - name: Comprobar que el servicio sigue respondiendo
+        if: always() && steps.config.outputs.listo == 'true'
+        run: curl -fsS --max-time 10 "$OBJETIVO/readyz"
+
+      - name: Guardar reportes
+        if: always() && steps.config.outputs.listo == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reporte-strix
+          path: strix_runs/
+          if-no-files-found: warn
+          retention-days: 30
