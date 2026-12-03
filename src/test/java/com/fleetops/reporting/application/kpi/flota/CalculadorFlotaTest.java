@@ -136,4 +136,27 @@ class CalculadorFlotaTest {
         assertThat(reporte.kpi("porcentaje_tiempo_disponible_periodo")).isEqualTo("87.5%");
         assertThat(reporte.kpi("top_vehiculos_fuera_de_servicio")).isEqualTo(top);
     }
+
+    @Test
+    void llenaLosConductoresCuandoLaBaseDeLecturaResponde() {
+        ResultadosFuentes r = resultados(VEHICULOS, ASIGNACIONES);
+        r.registrarExito(Fuente.BASE_LECTURA, Consultas.LECTURA, new DatosBaseLectura(null,
+                Map.of(CalculadorFlota.PROYECCION_CONDUCTORES, new ConductoresEstado(5, 2))));
+
+        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(reporte.kpi("conductores_habilitados")).isEqualTo(5L);
+        assertThat(reporte.kpi("conductores_bloqueados")).isEqualTo(2L);
+    }
+
+    @Test
+    void conductoresEnNullSiLaBaseDeLecturaFalla() {
+        ResultadosFuentes r = resultados(VEHICULOS, ASIGNACIONES);
+        r.registrarFallo(Fuente.BASE_LECTURA);
+
+        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(reporte.kpi("conductores_habilitados")).isNull();
+        assertThat(reporte.kpi("conductores_bloqueados")).isNull();
+    }
 }

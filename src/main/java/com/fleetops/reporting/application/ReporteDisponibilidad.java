@@ -25,6 +25,7 @@ public final class ReporteDisponibilidad {
             "total_flota", "vehiculos_disponibles", "vehiculos_en_asignacion", "vehiculos_bloqueados",
             "vehiculos_en_mantenimiento", "vehiculos_inactivos_por_documentos", "porcentaje_disponibilidad_flota",
             "porcentaje_flota_operativa", "porcentaje_tiempo_disponible_periodo", "top_vehiculos_fuera_de_servicio",
+            "conductores_habilitados", "conductores_bloqueados",
             // HU-04 Mantenimiento
             "ordenes_abiertas", "ordenes_preventivas", "ordenes_correctivas", "porcentaje_mantenimiento_preventivo",
             "tiempo_medio_reparacion_horas", "mantenimientos_completados_periodo", "top_vehiculos_mantenimiento",

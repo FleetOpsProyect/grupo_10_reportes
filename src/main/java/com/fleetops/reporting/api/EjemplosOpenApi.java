@@ -7,6 +7,7 @@ final class EjemplosOpenApi {
             {
               "total_flota": 150, "vehiculos_disponibles": 108, "vehiculos_en_asignacion": 30,
               "porcentaje_disponibilidad_flota": "72.0%", "porcentaje_flota_operativa": "92.0%",
+              "conductores_habilitados": 142, "conductores_bloqueados": 3,
               "ordenes_abiertas": 7, "porcentaje_mantenimiento_preventivo": "89.36%",
               "costo_total_combustible": 2350000.50, "incidentes_total": 4, "alertas_criticas_pendientes": 2,
               "periodo": {"rango": "MES_ACTUAL", "fecha_desde": "2026-11-01", "fecha_hasta": "2026-11-26",

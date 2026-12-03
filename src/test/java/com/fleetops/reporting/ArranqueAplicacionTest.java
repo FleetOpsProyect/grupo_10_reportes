@@ -20,6 +20,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest(properties = {
         "management.server.port=",
+        // Aísle del .env local (application.yml lo importa): sin esto un REPORTES_EVENTOS_DESDE configurado
+        // haría que el rango HOY quede cubierto por eventos y se consultaran 6 fuentes en vez de 8.
+        "reporting.eventos-desde=",
         "reporting.timeout=1500ms",
         "reporting.cache-ttl=0s",
         "reporting.sqs.enabled=false",
@@ -51,6 +54,9 @@ class ArranqueAplicacionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fuentes_no_disponibles.length()").value(8))
                 .andExpect(jsonPath("$.periodo.rango").value("HOY"))
-                .andExpect(jsonPath("$.total_flota").value(org.hamcrest.Matchers.nullValue()));
+                .andExpect(jsonPath("$.total_flota").value(org.hamcrest.Matchers.nullValue()))
+                // Base de lectura arriba y proyección vacía: estado actual cuenta 0, no null (HU-02).
+                .andExpect(jsonPath("$.conductores_habilitados").value(0))
+                .andExpect(jsonPath("$.conductores_bloqueados").value(0));
     }
 }
