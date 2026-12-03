@@ -22,6 +22,8 @@ import tools.jackson.databind.JsonNode;
  *   <li>Estado actual (HTTP): GET /vehiculos (total y conteo por estado) y GET /assignment/active (en curso).</li>
  *   <li>Período (base de lectura): porcentaje de tiempo disponible y top 5 de vehículos fuera de servicio, a partir
  *       de vehicle_status_changed_event.</li>
+ *   <li>Conductores (base de lectura): habilitados y bloqueados en estado actual, a partir de driver_activated_event
+ *       y driver_blocked_event (HU-03 criterio 6).</li>
  * </ul>
  * Si Vehículos falla, sus KPIs quedan en null; si solo falla Asignaciones, quedan en null los que dependen de ella.
  * Una respuesta 200 sin el bloque resumen o sin los campos que necesitamos cuenta como fuente caída.
@@ -31,6 +33,8 @@ import tools.jackson.databind.JsonNode;
 public class CalculadorFlota implements CalculadorKpi {
 
     public static final String PROYECCION = "flota";
+    /** Clave de la proyección de conductores en DatosBaseLectura (LectorConductores). */
+    public static final String PROYECCION_CONDUCTORES = "conductores";
     static final String VEHICULOS = "vehiculos";
     static final String ASIGNACIONES = "asignaciones";
 
@@ -55,6 +59,13 @@ public class CalculadorFlota implements CalculadorKpi {
                 .ifPresent(f -> {
                     reporte.poner("porcentaje_tiempo_disponible_periodo", f.porcentajeTiempoDisponible());
                     reporte.poner("top_vehiculos_fuera_de_servicio", f.topFueraDeServicio());
+                });
+        // Estado actual de conductores (HU-03 criterio 6): si la base de lectura falla, quedan en null.
+        resultados.dato(Fuente.BASE_LECTURA, Consultas.LECTURA, DatosBaseLectura.class)
+                .flatMap(d -> d.resultado(PROYECCION_CONDUCTORES, ConductoresEstado.class))
+                .ifPresent(c -> {
+                    reporte.poner("conductores_habilitados", c.habilitados());
+                    reporte.poner("conductores_bloqueados", c.bloqueados());
                 });
     }
 
