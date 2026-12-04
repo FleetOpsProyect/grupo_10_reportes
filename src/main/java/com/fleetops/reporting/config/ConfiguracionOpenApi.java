@@ -22,8 +22,8 @@ public class ConfiguracionOpenApi {
                         .version("1.0")
                         .description("Tablero de KPIs operativos de la flota. Modelo híbrido: el estado actual sale "
                                 + "por HTTP de cada microservicio y el período sale de la base de lectura propia, "
-                                + "alimentada por eventos SNS→SQS. El 401 lo responde el API Gateway; el token Bearer "
-                                + "recibido se propaga a las fuentes HTTP."))
+                                + "alimentada por eventos SNS→SQS. El endpoint valida IdToken JWT RS256 de Cognito "
+                                + "(roles FLEET_ADMIN o MANAGEMENT) y propaga el token Bearer a las fuentes HTTP."))
                 .addSecurityItem(new SecurityRequirement().addList(ESQUEMA_BEARER))
                 .components(new Components().addSecuritySchemes(ESQUEMA_BEARER, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
