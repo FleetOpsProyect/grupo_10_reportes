@@ -10,6 +10,7 @@ import com.fleetops.reporting.application.kpi.CalculadorKpi;
 import com.fleetops.reporting.application.kpi.Formato;
 import com.fleetops.reporting.application.kpi.LectorResumen;
 import com.fleetops.reporting.config.AliasResumen;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.core.annotation.Order;
@@ -65,8 +66,10 @@ public class CalculadorFlota implements CalculadorKpi {
             return Optional.empty();
         }
         Optional<JsonNode> bloque = LectorResumen.bloque(cuerpo.get());
-        Optional<Long> total = bloque.flatMap(b -> LectorResumen.entero(b, alias.de(VEHICULOS, "total")))
-                .or(() -> LectorResumen.entero(cuerpo.get(), alias.de(VEHICULOS, "total")));
+        List<String> aliasTotal = alias.de(VEHICULOS, "total");
+        Optional<Long> total = bloque.flatMap(b -> LectorResumen.tieneAlguno(b, aliasTotal)
+                ? LectorResumen.entero(b, aliasTotal)
+                : LectorResumen.entero(cuerpo.get(), aliasTotal));
         Optional<Map<String, Long>> conteos = bloque
                 .flatMap(b -> LectorResumen.conteosOPlanos(b, alias.de(VEHICULOS, "estados")));
         if (total.isEmpty() || conteos.isEmpty()) {

@@ -79,6 +79,7 @@ class LectorResumenTest {
     void conteosOPlanosSoportaMapaPlanoSinClaveAnidada() {
         assertThat(LectorResumen.conteosOPlanos(json.readTree("{\"ACTIVE\":2,\"IN_MAINTENANCE\":1}"), List.of("por_estado")))
                 .contains(Map.of("ACTIVE", 2L, "IN_MAINTENANCE", 1L));
+        assertThat(LectorResumen.conteosOPlanos(json.readTree("{\"total\":4}"), List.of("por_estado"))).isEmpty();
         assertThat(LectorResumen.conteosOPlanos(json.readTree("{\"ACTIVE\":\"dos\"}"), List.of("por_estado"))).isEmpty();
         assertThat(LectorResumen.conteosOPlanos(json.readTree("{}"), List.of("por_estado"))).isEmpty();
         assertThat(LectorResumen.conteosOPlanos(null, List.of("por_estado"))).isEmpty();
