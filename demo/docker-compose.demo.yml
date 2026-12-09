@@ -1,0 +1,102 @@
+# Demo completa del Grupo 10: API + Postgres (base de lectura) + LocalStack (SNS/SQS)
+# + un mock por cada microservicio fuente.
+#
+# Uso (desde la raiz del proyecto):
+#   export COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml:demo/docker-compose.demo.yml
+#   docker compose up --build -d
+#   ./demo/sembrar-eventos.sh      # eventos de ejemplo en las colas
+#   ./demo/demo.sh                 # guion de la demo paso a paso
+#
+# COMPOSE_FILE hace innecesarios los -f en todos los demas comandos (docker compose ps, logs, stop...).
+# Este archivo no forma parte del repositorio upstream: es material de la demo.
+
+services:
+  reporting-api:
+    environment:
+      # Las fuentes apuntan a los mocks de esta red (en vez de host.docker.internal del .env)
+      FUENTE_VEHICULOS_URL: http://mock-vehiculos:8080
+      FUENTE_ASIGNACIONES_URL: http://mock-asignaciones:8080
+      FUENTE_INCIDENTES_URL: http://mock-incidentes:8080
+      FUENTE_MANTENIMIENTO_URL: http://mock-mantenimiento:8080
+      FUENTE_COMBUSTIBLE_URL: http://mock-combustible:8080
+      FUENTE_TELEMETRIA_URL: http://mock-telemetria:8080
+      FUENTE_NOTIFICACIONES_URL: http://mock-notificaciones:8080
+    depends_on:
+      mock-vehiculos:
+        condition: service_started
+      mock-asignaciones:
+        condition: service_started
+      mock-mantenimiento:
+        condition: service_started
+      mock-telemetria:
+        condition: service_started
+      mock-notificaciones:
+        condition: service_started
+      mock-incidentes:
+        condition: service_started
+      mock-combustible:
+        condition: service_started
+
+  localstack:
+    volumes:
+      # La suscripcion de Documentacion (G1) no esta en init-aws.sh del repo; en la demo si,
+      # para poder mostrar HU-09 con eventos. En AWS real se crea fuera de este repositorio.
+      - ./demo/localstack/init-demo-documentos.sh:/etc/localstack/init/ready.d/init-demo-documentos.sh:ro
+
+  # Un contenedor por fuente (misma imagen, distinto FUENTE): en la demo se apaga UNO para
+  # mostrar el Circuit Breaker sin tumbar el resto del reporte.
+  mock-vehiculos:
+    image: python:3.12-alpine
+    container_name: g10-mock-vehiculos
+    volumes: [./demo/mocks/servidor.py:/servidor.py:ro]
+    command: ["python", "/servidor.py"]
+    environment: { FUENTE: vehiculos }
+    restart: "no"
+
+  mock-asignaciones:
+    image: python:3.12-alpine
+    container_name: g10-mock-asignaciones
+    volumes: [./demo/mocks/servidor.py:/servidor.py:ro]
+    command: ["python", "/servidor.py"]
+    environment: { FUENTE: asignaciones }
+    restart: "no"
+
+  mock-mantenimiento:
+    image: python:3.12-alpine
+    container_name: g10-mock-mantenimiento
+    volumes: [./demo/mocks/servidor.py:/servidor.py:ro]
+    command: ["python", "/servidor.py"]
+    environment: { FUENTE: mantenimiento }
+    restart: "no"
+
+  mock-telemetria:
+    image: python:3.12-alpine
+    container_name: g10-mock-telemetria
+    volumes: [./demo/mocks/servidor.py:/servidor.py:ro]
+    command: ["python", "/servidor.py"]
+    environment: { FUENTE: telemetria }
+    restart: "no"
+
+  mock-notificaciones:
+    image: python:3.12-alpine
+    container_name: g10-mock-notificaciones
+    volumes: [./demo/mocks/servidor.py:/servidor.py:ro]
+    command: ["python", "/servidor.py"]
+    environment: { FUENTE: notificaciones }
+    restart: "no"
+
+  mock-incidentes:
+    image: python:3.12-alpine
+    container_name: g10-mock-incidentes
+    volumes: [./demo/mocks/servidor.py:/servidor.py:ro]
+    command: ["python", "/servidor.py"]
+    environment: { FUENTE: incidentes }
+    restart: "no"
+
+  mock-combustible:
+    image: python:3.12-alpine
+    container_name: g10-mock-combustible
+    volumes: [./demo/mocks/servidor.py:/servidor.py:ro]
+    command: ["python", "/servidor.py"]
+    environment: { FUENTE: combustible }
+    restart: "no"

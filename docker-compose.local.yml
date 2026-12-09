@@ -1,0 +1,30 @@
+# Extensión LOCAL (no forma parte del repo upstream): agrega el PostgreSQL de la base de lectura.
+# Uso:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
+# El puerto 5433 evita chocar con el Postgres de otro proyecto que ya corre en el 5432 del host.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reporting
+      POSTGRES_USER: reporting
+      POSTGRES_PASSWORD: reporting_local
+    ports:
+      - "5433:5432"
+    volumes:
+      - reporting_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reporting -d reporting"]
+      interval: 5s
+      retries: 20
+
+  reporting-api:
+    # En Linux host.docker.internal no existe por defecto: lo mapea al gateway de la red.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  reporting_pgdata:
