@@ -20,6 +20,8 @@ import tools.jackson.databind.JsonNode;
 public final class LectorResumen {
 
     private static final List<String> BLOQUES = List.of("summary", "resumen");
+    private static final List<String> METADATOS_RESUMEN = List.of(
+            "total", "total_vehiculos", "total_elements", "total_records", "page", "size", "total_pages");
     private static final List<String> CLAVES_ITEM = List.of("estado", "status", "tipo", "type", "nombre", "name", "key");
     private static final List<String> VALORES_ITEM = List.of("total", "count", "cantidad", "conteo", "value", "valor");
 
@@ -55,6 +57,11 @@ public final class LectorResumen {
             return Optional.empty();
         }
         return nombres.stream().map(nodo::get).filter(n -> n != null && !n.isNull()).findFirst();
+    }
+
+    /** true si el nodo contiene al menos uno de los alias con valor no nulo. */
+    public static boolean tieneAlguno(JsonNode nodo, List<String> nombres) {
+        return primeroPresente(nodo, nombres).isPresent();
     }
 
     private static boolean esConteo(JsonNode n) {
@@ -117,7 +124,7 @@ public final class LectorResumen {
         }
         Map<String, Long> mapa = new HashMap<>();
         for (Map.Entry<String, JsonNode> e : bloque.properties()) {
-            if (!esConteo(e.getValue())) {
+            if (METADATOS_RESUMEN.contains(e.getKey().toLowerCase(Locale.ROOT)) || !esConteo(e.getValue())) {
                 return Optional.empty();
             }
             mapa.merge(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asLong(), Long::sum);

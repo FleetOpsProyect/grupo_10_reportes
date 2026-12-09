@@ -152,4 +152,15 @@ class CalculadorFlotaTest {
         assertThat(reporte.kpi("vehiculos_disponibles")).isEqualTo(1L);
         assertThat(reporte.kpi("porcentaje_flota_operativa")).isEqualTo("50.0%");
     }
+
+    @Test
+    void siElTotalDelResumenEsInvalidoNoUsaElDeLaRaiz() {
+        String vehiculosInvalido = "{\"total\":4,\"summary\":{\"total\":-1,\"by_status\":{\"ACTIVE\":2}}}";
+
+        ResultadosFuentes r = resultados(vehiculosInvalido, ASIGNACIONES);
+        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(r.codigosNoDisponibles()).containsExactly("vehiculos");
+        assertThat(reporte.kpi("total_flota")).isNull();
+    }
 }
