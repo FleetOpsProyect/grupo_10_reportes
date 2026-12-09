@@ -76,6 +76,17 @@ class LectorResumenTest {
     }
 
     @Test
+    void conteosOPlanosSoportaMapaPlanoSinClaveAnidada() {
+        assertThat(LectorResumen.conteosOPlanos(json.readTree("{\"ACTIVE\":2,\"IN_MAINTENANCE\":1}"), List.of("por_estado")))
+                .contains(Map.of("ACTIVE", 2L, "IN_MAINTENANCE", 1L));
+        assertThat(LectorResumen.conteosOPlanos(json.readTree("{\"ACTIVE\":\"dos\"}"), List.of("por_estado"))).isEmpty();
+        assertThat(LectorResumen.conteosOPlanos(json.readTree("{}"), List.of("por_estado"))).isEmpty();
+        assertThat(LectorResumen.conteosOPlanos(null, List.of("por_estado"))).isEmpty();
+        assertThat(LectorResumen.conteosOPlanos(json.readTree("{\"por_estado\":{\"ACTIVO\":3}}"), List.of("por_estado")))
+                .contains(Map.of("ACTIVO", 3L));
+    }
+
+    @Test
     void formatoDePorcentajes() {
         assertThat(Formato.porcentaje(138, 150, 1)).isEqualTo("92.0%");
         assertThat(Formato.porcentaje(42, 47, 2)).isEqualTo("89.36%");

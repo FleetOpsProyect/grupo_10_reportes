@@ -100,6 +100,31 @@ public final class LectorResumen {
         return Optional.empty();
     }
 
+    /**
+     * Lee conteos por estado bajo alguno de los alias dados o, si ninguno existe en el bloque, interpreta el propio
+     * bloque como mapa plano {@code {"ESTADO": conteo}} (como devuelven Vehículos y Asignaciones en el Gateway).
+     */
+    public static Optional<Map<String, Long>> conteosOPlanos(JsonNode bloque, List<String> nombres) {
+        if (bloque == null) {
+            return Optional.empty();
+        }
+        Optional<Map<String, Long>> anidado = conteos(bloque, nombres);
+        if (anidado.isPresent()) {
+            return anidado;
+        }
+        if (nombres.stream().anyMatch(bloque::has) || !bloque.isObject() || bloque.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Long> mapa = new HashMap<>();
+        for (Map.Entry<String, JsonNode> e : bloque.properties()) {
+            if (!esConteo(e.getValue())) {
+                return Optional.empty();
+            }
+            mapa.merge(e.getKey().toUpperCase(Locale.ROOT), e.getValue().asLong(), Long::sum);
+        }
+        return Optional.of(mapa);
+    }
+
     /** Suma los conteos de los estados que coinciden con alguno de los alias (0 si ninguno aparece). */
     public static long sumar(Map<String, Long> conteos, List<String> alias) {
         return alias.stream().map(a -> a.toUpperCase(Locale.ROOT)).distinct()
