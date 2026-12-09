@@ -65,8 +65,10 @@ public class CalculadorFlota implements CalculadorKpi {
             return Optional.empty();
         }
         Optional<JsonNode> bloque = LectorResumen.bloque(cuerpo.get());
-        Optional<Long> total = bloque.flatMap(b -> LectorResumen.entero(b, alias.de(VEHICULOS, "total")));
-        Optional<Map<String, Long>> conteos = bloque.flatMap(b -> LectorResumen.conteos(b, alias.de(VEHICULOS, "estados")));
+        Optional<Long> total = bloque.flatMap(b -> LectorResumen.entero(b, alias.de(VEHICULOS, "total")))
+                .or(() -> LectorResumen.entero(cuerpo.get(), alias.de(VEHICULOS, "total")));
+        Optional<Map<String, Long>> conteos = bloque
+                .flatMap(b -> LectorResumen.conteosOPlanos(b, alias.de(VEHICULOS, "estados")));
         if (total.isEmpty() || conteos.isEmpty()) {
             resultados.registrarFallo(Fuente.VEHICULOS);
             return Optional.empty();
@@ -90,7 +92,7 @@ public class CalculadorFlota implements CalculadorKpi {
             return Optional.empty();
         }
         Optional<Map<String, Long>> conteos = LectorResumen.bloque(cuerpo.get())
-                .flatMap(b -> LectorResumen.conteos(b, alias.de(ASIGNACIONES, "estados")));
+                .flatMap(b -> LectorResumen.conteosOPlanos(b, alias.de(ASIGNACIONES, "estados")));
         if (conteos.isEmpty()) {
             resultados.registrarFallo(Fuente.ASIGNACIONES);
             return Optional.empty();

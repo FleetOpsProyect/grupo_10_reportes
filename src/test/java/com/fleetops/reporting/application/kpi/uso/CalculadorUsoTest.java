@@ -152,4 +152,16 @@ class CalculadorUsoTest {
         assertThat(reporte.kpi("asignaciones_pendientes")).isNull();
         assertThat(reporte.kpi("km_recorridos_periodo")).isNull();
     }
+
+    @Test
+    void soportaResumenPlanoDeAsignacionesDelGateway() {
+        ResultadosFuentes r = new ResultadosFuentes();
+        r.registrarExito(Fuente.ASIGNACIONES, Consultas.RESUMEN,
+                json.readTree("{\"items\":[],\"resumen\":{\"EN_CURSO\":1,\"PENDIENTE\":3}}"));
+        var reporte = new ReporteDisponibilidad(MES, "x");
+
+        calculador.calcular(r, MES, reporte);
+
+        assertThat(reporte.kpi("asignaciones_pendientes")).isEqualTo(3L);
+    }
 }
