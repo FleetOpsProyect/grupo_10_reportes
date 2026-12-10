@@ -19,7 +19,7 @@ public final class Fixtures {
 
     public static ReportingProperties props(String eventosDesde, Duration timeout, int fallos, Map<String, String> fuentes) {
         return new ReportingProperties(timeout, new ReportingProperties.CircuitBreaker(fallos, Duration.ofSeconds(30)),
-                Duration.ZERO, eventosDesde, fuentes, null);
+                Duration.ZERO, eventosDesde, fuentes, null, null);
     }
 
     public static ReportingProperties props(String eventosDesde) {

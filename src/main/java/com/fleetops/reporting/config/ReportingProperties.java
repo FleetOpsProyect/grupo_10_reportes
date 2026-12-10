@@ -2,6 +2,7 @@ package com.fleetops.reporting.config;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -15,6 +16,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param eventosDesde    fecha AAAA-MM-DD desde la que están activas las suscripciones (REPORTES_EVENTOS_DESDE)
  * @param fuentes         URL base de cada microservicio fuente, por nombre de fuente
  * @param sqs             colas de eventos
+ * @param seguridad       validación JWT RS256 de Cognito y roles permitidos
  */
 @ConfigurationProperties("reporting")
 public record ReportingProperties(
@@ -23,7 +25,8 @@ public record ReportingProperties(
         Duration cacheTtl,
         String eventosDesde,
         Map<String, String> fuentes,
-        Sqs sqs) {
+        Sqs sqs,
+        Seguridad seguridad) {
 
     public ReportingProperties {
         timeout = timeout == null ? Duration.ofSeconds(3) : timeout;
@@ -31,6 +34,7 @@ public record ReportingProperties(
         cacheTtl = cacheTtl == null ? Duration.ZERO : cacheTtl;
         fuentes = fuentes == null ? Map.of() : Map.copyOf(fuentes);
         sqs = sqs == null ? new Sqs(false, null, null, null, null, "us-east-1", null, 20, 10) : sqs;
+        seguridad = seguridad == null ? new Seguridad(null, List.of("FLEET_ADMIN", "MANAGEMENT")) : seguridad;
     }
 
     /** Fecha de inicio de las suscripciones, si está configurada. */
@@ -69,5 +73,22 @@ public record ReportingProperties(
             String endpoint,
             int waitSeconds,
             int maxMessages) {
+    }
+
+    /**
+     * @param issuerUri       emisor Cognito (p. ej. https://cognito-idp.us-east-1.amazonaws.com/us-east-1_dQAlPTB23);
+     *                        si está vacío, la validación local queda desactivada
+     * @param rolesPermitidos grupos de {@code cognito:groups} autorizados para consultar reportes
+     */
+    public record Seguridad(String issuerUri, List<String> rolesPermitidos) {
+        public Seguridad {
+            rolesPermitidos = rolesPermitidos == null || rolesPermitidos.isEmpty()
+                    ? List.of("FLEET_ADMIN", "MANAGEMENT")
+                    : List.copyOf(rolesPermitidos);
+        }
+
+        public boolean activa() {
+            return issuerUri != null && !issuerUri.isBlank();
+        }
     }
 }

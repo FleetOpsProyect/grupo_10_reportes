@@ -126,14 +126,21 @@ reporting:
     endpoint: ${SQS_ENDPOINT:}
     wait-seconds: 20
     max-messages: 10
+  seguridad:
+    issuer-uri: ${COGNITO_ISSUER_URI:}
+    roles-permitidos: FLEET_ADMIN, MANAGEMENT
 
 ---
-# Perfil "prod" (EC2): logs en JSON por stdout para CloudWatch, con el MDC (correlation_id).
+# Perfil "prod" (EC2): logs en JSON por stdout para CloudWatch, con el MDC (correlation_id), y validación JWT de Cognito.
 # En local no se activa: los logs salen en texto legible y con el banner de Spring.
 spring:
   config:
     activate:
       on-profile: prod
+
+reporting:
+  seguridad:
+    issuer-uri: ${COGNITO_ISSUER_URI:https://cognito-idp.us-east-1.amazonaws.com/us-east-1_dQAlPTB23}
 
 logging:
   structured:

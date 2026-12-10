@@ -33,7 +33,7 @@ class ConsumidorSqsTest {
     private final ProcesadorEventos procesador = mock(ProcesadorEventos.class);
     private final ConsumidorSqs consumidor = new ConsumidorSqs(sqs, new LectorSobreEvento(JsonMapper.builder().build()),
             procesador, new ReportingProperties(Duration.ofSeconds(3), null, null, null, Map.of(),
-            new ReportingProperties.Sqs(true, COLA, COLA_FIFO, null, null, "us-east-1", null, 20, 10)));
+            new ReportingProperties.Sqs(true, COLA, COLA_FIFO, null, null, "us-east-1", null, 20, 10), null));
 
     private static Message mensaje(String cuerpo) {
         return Message.builder().messageId("m-1").receiptHandle("r-1").body(cuerpo)
