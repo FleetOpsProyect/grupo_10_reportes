@@ -27,7 +27,7 @@ public class ManejadorMantenimientoCompletado extends ManejadorProyeccion {
         JsonNode d = evento.data();
         jdbc.update("INSERT INTO proyeccion_mantenimiento (maintenance_order_id, vehicle_id, maintenance_type, "
                         + "incident_id, completed_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (maintenance_order_id) DO NOTHING",
-                CamposEvento.texto(d, CamposEvento.campo(d, "maintenance_order_id", "maintenance_id")),
+                CamposEvento.identificador(d, CamposEvento.campo(d, "maintenance_order_id", "maintenance_id")),
                 CamposEvento.texto(d, "vehicle_id"),
                 tipo(CamposEvento.texto(d, "maintenance_type")),
                 CamposEvento.textoOpcional(d, "incident_id"),

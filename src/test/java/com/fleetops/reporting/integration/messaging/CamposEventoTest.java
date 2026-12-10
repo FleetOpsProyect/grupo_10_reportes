@@ -28,6 +28,16 @@ class CamposEventoTest {
     }
 
     @Test
+    void unIdentificadorSoloAceptaCadenasNoVacias() {
+        assertThat(CamposEvento.identificador(data, "id")).isEqualTo("a-1");
+        assertThat(CamposEvento.identificador(data, "texto_num")).isEqualTo("7");
+        for (String campo : new String[] {"n", "b", "vacio", "nulo", "obj", "no_existe"}) {
+            assertThatThrownBy(() -> CamposEvento.identificador(data, campo))
+                    .isInstanceOf(MensajeInvalidoException.class).hasMessageContaining(campo);
+        }
+    }
+
+    @Test
     void leeNumerosYBooleanos() {
         assertThat(CamposEvento.entero(data, "n")).isEqualTo(7);
         assertThat(CamposEvento.decimal(data, "d")).isEqualByComparingTo(new BigDecimal("12.5"));

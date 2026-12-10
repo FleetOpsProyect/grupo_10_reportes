@@ -86,6 +86,16 @@ class ProyeccionMantenimientoTest {
     }
 
     @Test
+    void unIdentificadorQueNoEsCadenaEsInvalido() {
+        var evento = new SobreEvento("e", "maintenance_completed_event", OffsetDateTime.now(), "maintenance", null,
+                json.readTree("{\"maintenance_id\":true,\"vehicle_id\":\"V\",\"maintenance_type\":\"PREVENTIVE\","
+                        + "\"completed_at\":\"2026-12-09T21:25:00Z\"}"));
+
+        assertThatThrownBy(() -> manejador.aplicar(evento)).isInstanceOf(MensajeInvalidoException.class)
+                .hasMessageContaining("maintenance_id");
+    }
+
+    @Test
     void sinCompletedAtEsInvalido() {
         var evento = new SobreEvento("e", "maintenance_completed_event", OffsetDateTime.now(), "maintenance", null,
                 json.readTree("{\"maintenance_order_id\":\"o\",\"vehicle_id\":\"V\",\"maintenance_type\":\"PREVENTIVE\"}"));
