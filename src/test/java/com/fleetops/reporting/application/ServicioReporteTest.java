@@ -49,7 +49,7 @@ class ServicioReporteTest {
     private ServicioReporte servicio(Duration cacheTtl) {
         var props = new com.fleetops.reporting.config.ReportingProperties(Duration.ofMillis(300),
                 new com.fleetops.reporting.config.ReportingProperties.CircuitBreaker(5, Duration.ofSeconds(30)),
-                cacheTtl, "2026-11-01", Map.of(), null);
+                cacheTtl, "2026-11-01", Map.of(), null, null);
         @SuppressWarnings("unchecked")
         ObjectProvider<CalculadorKpi> proveedor = mock(ObjectProvider.class);
         when(proveedor.orderedStream()).thenAnswer(i -> Stream.of(calculador));

@@ -53,6 +53,9 @@ class ReporteControllerTest {
     @MockitoBean
     private ServicioReporte servicio;
 
+    @MockitoBean
+    private VerificadorJwtCognito verificadorJwt;
+
     @Test
     void sinParametrosResponde200ConElContratoCompleto() throws Exception {
         var reporte = new ReporteDisponibilidad(PeriodoConsulta.sinRango(), "2026-11-26T10:00:00-05:00");
