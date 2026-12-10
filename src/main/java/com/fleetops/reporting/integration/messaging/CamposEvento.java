@@ -33,6 +33,15 @@ public final class CamposEvento {
         return n.asString();
     }
 
+    /** Identificador: debe venir como cadena no vacía (un número o un booleano harían colisionar órdenes distintas). */
+    public static String identificador(JsonNode data, String campo) {
+        JsonNode n = data.get(campo);
+        if (n == null || !n.isString() || n.asString().isBlank()) {
+            throw new MensajeInvalidoException("el campo " + campo + " debe ser una cadena no vacía");
+        }
+        return n.asString();
+    }
+
     public static String textoOpcional(JsonNode data, String campo) {
         JsonNode n = data.get(campo);
         return n == null || n.isNull() || n.asString().isBlank() ? null : n.asString();
