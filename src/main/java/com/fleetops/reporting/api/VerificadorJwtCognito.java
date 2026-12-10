@@ -216,7 +216,7 @@ public class VerificadorJwtCognito {
     }
 
     private static String texto(JsonNode nodo, String campo) {
-        JsonNode v = nodo == null ? null : nodo.get(campo);
+        JsonNode v = nodo.get(campo);
         return v != null && v.isString() ? v.asString() : null;
     }
 
