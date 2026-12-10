@@ -57,8 +57,12 @@ class CatalogoConsultasHttpTest {
     void configuraTelemetriaConListadoPaginadoYConteoEnCurso() {
         List<ConsultaHttp> consultas = catalogo.planificar(PeriodoConsulta.sinRango());
 
-        assertThat(consultas).filteredOn(c -> c.ruta().equals("/vehiculos")).singleElement()
+        assertThat(consultas).filteredOn(c -> c.ruta().equals("/vehicles")).singleElement()
                 .satisfies(c -> assertThat(c.parametros()).containsEntry("page", "0").containsEntry("size", "1"));
+        assertThat(consultas).filteredOn(c -> c.fuente() == Fuente.ASIGNACIONES).singleElement()
+                .satisfies(c -> assertThat(c.parametros()).containsEntry("page", "1").containsEntry("size", "1"));
+        assertThat(consultas).filteredOn(c -> c.fuente() == Fuente.MANTENIMIENTO).singleElement()
+                .satisfies(c -> assertThat(c.parametros()).containsEntry("page", "1").containsEntry("size", "1"));
         assertThat(consultas).filteredOn(c -> c.fuente() == Fuente.DOCUMENTACION).hasSize(4);
 
         List<ConsultaHttp> telemetria = consultas.stream().filter(c -> c.fuente() == Fuente.TELEMETRIA).toList();

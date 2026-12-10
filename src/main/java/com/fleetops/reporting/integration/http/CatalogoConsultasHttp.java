@@ -59,9 +59,9 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
     public List<ConsultaHttp> planificar(PeriodoConsulta periodo) {
         List<ConsultaHttp> consultas = new ArrayList<>();
         // Estado actual (HU-03, HU-04, HU-06, HU-08, HU-09)
-        consultas.add(resumen(Fuente.VEHICULOS, "/vehiculos"));
-        consultas.add(resumen(Fuente.ASIGNACIONES, "/assignment/active"));
-        consultas.add(resumen(Fuente.MANTENIMIENTO, "/maintenance"));
+        consultas.add(resumen(Fuente.VEHICULOS, "/vehicles", "0"));
+        consultas.add(resumen(Fuente.ASIGNACIONES, "/assignment/active", "1"));
+        consultas.add(resumen(Fuente.MANTENIMIENTO, "/maintenance", "1"));
         // Telemetría (G6): GET /route responde {contenido, page, size, total} sin summary; acepta summary si se agrega
         consultas.add(new ConsultaHttp(Fuente.TELEMETRIA, ID_RESUMEN, "/route",
                 parametros("page", "0", "size", "100"), BLOQUE_RESUMEN, false, true));
@@ -85,8 +85,9 @@ public class CatalogoConsultasHttp implements PuertoFuentesHttp {
         return consultas;
     }
 
-    private static ConsultaHttp resumen(Fuente fuente, String ruta) {
-        return new ConsultaHttp(fuente, ID_RESUMEN, ruta, parametros("page", "0", "size", "1"), BLOQUE_RESUMEN, false);
+    private static ConsultaHttp resumen(Fuente fuente, String ruta, String paginaInicial) {
+        return new ConsultaHttp(fuente, ID_RESUMEN, ruta, parametros("page", paginaInicial, "size", "1"),
+                BLOQUE_RESUMEN, false);
     }
 
     private static ConsultaHttp periodo(Fuente fuente, String ruta, String paramDesde, String paramHasta,

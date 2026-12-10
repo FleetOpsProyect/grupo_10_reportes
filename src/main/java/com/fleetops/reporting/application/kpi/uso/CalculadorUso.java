@@ -48,7 +48,7 @@ public class CalculadorUso implements CalculadorKpi {
         telemetria(resultados, reporte);
         resultados.dato(Fuente.ASIGNACIONES, Consultas.RESUMEN, JsonNode.class)
                 .flatMap(LectorResumen::bloque)
-                .flatMap(b -> LectorResumen.conteos(b, alias.de("asignaciones", "estados")))
+                .flatMap(b -> LectorResumen.conteosOPlanos(b, alias.de("asignaciones", "estados")))
                 .ifPresent(c -> reporte.poner("asignaciones_pendientes",
                         LectorResumen.sumar(c, alias.de("asignaciones", "pendiente"))));
         resultados.dato(Fuente.BASE_LECTURA, Consultas.LECTURA, DatosBaseLectura.class)
