@@ -22,7 +22,7 @@ class CalculadorFlotaTest {
                     "total", List.of("total"),
                     "estados", List.of("por_estado", "by_status"),
                     "activo", List.of("ACTIVO", "ACTIVE"),
-                    "bloqueado", List.of("BLOQUEADO"),
+                    "bloqueado", List.of("BLOQUEADO", "BLOCKED"),
                     "mantenimiento", List.of("EN_MANTENIMIENTO"),
                     "inactivodocumentos", List.of("INACTIVO_DOCUMENTOS"),
                     "baja", List.of("DADO_DE_BAJA")),
@@ -135,5 +135,32 @@ class CalculadorFlotaTest {
 
         assertThat(reporte.kpi("porcentaje_tiempo_disponible_periodo")).isEqualTo("87.5%");
         assertThat(reporte.kpi("top_vehiculos_fuera_de_servicio")).isEqualTo(top);
+    }
+
+    @Test
+    void soportaTotalEnRaizYResumenPlanoDelGatewayParaVehiculosYAsignaciones() {
+        String vehiculosGateway = """
+                {"content":[],"page":0,"size":1,"total":4,"summary":{"ACTIVE":2,"ON_ROUTE":1,"BLOCKED":1,"IN_MAINTENANCE":0,"INACTIVE_EXPIRED_DOCUMENTS":0}}""";
+        String asignacionesGateway = """
+                {"items":[],"page":1,"size":1,"total":1,"resumen":{"EN_CURSO":1,"FINALIZADA":0,"INTERRUMPIDA_POR_INCIDENTE":0,"PENDIENTE":1}}""";
+
+        calculador.calcular(resultados(vehiculosGateway, asignacionesGateway), PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(reporte.kpi("total_flota")).isEqualTo(4L);
+        assertThat(reporte.kpi("vehiculos_bloqueados")).isEqualTo(1L);
+        assertThat(reporte.kpi("vehiculos_en_asignacion")).isEqualTo(1L);
+        assertThat(reporte.kpi("vehiculos_disponibles")).isEqualTo(1L);
+        assertThat(reporte.kpi("porcentaje_flota_operativa")).isEqualTo("50.0%");
+    }
+
+    @Test
+    void siElTotalDelResumenEsInvalidoNoUsaElDeLaRaiz() {
+        String vehiculosInvalido = "{\"total\":4,\"summary\":{\"total\":-1,\"by_status\":{\"ACTIVE\":2}}}";
+
+        ResultadosFuentes r = resultados(vehiculosInvalido, ASIGNACIONES);
+        calculador.calcular(r, PeriodoConsulta.sinRango(), reporte);
+
+        assertThat(r.codigosNoDisponibles()).containsExactly("vehiculos");
+        assertThat(reporte.kpi("total_flota")).isNull();
     }
 }
