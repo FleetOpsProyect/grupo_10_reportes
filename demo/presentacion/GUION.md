@@ -3,7 +3,8 @@
 **Duración total: ~8:45** (ajustable entre 7 y 10). Presentación:
 `G10_presentacion.pptx` (generada con `python3 generar_presentacion.py`).
 
-Las notas de cada diapositiva del .pptx contienen este mismo guion hablado.
+Las notas de cada diapositiva del .pptx contienen el guion hablado en versión
+abreviada (este documento es el texto completo).
 
 | # | Diapositiva | Tiempo | Acumulado |
 |---|---|---|---|
@@ -37,12 +38,12 @@ respuesta siempre trae todos los campos del contrato; si una fuente falla, sus K
 
 ### 3 · Arquitectura híbrida (1:30) — pieza central
 "Acá está el diseño. Todo lo que es **estado actual** —cuántos vehículos hay, cuántas
-órdenes abiertas— lo preguntamos **por HTTP** a los microservicios: seis llamadas en
-paralelo, en un pool propio, con timeout de tres segundos y un **Circuit Breaker por
-fuente**.
+órdenes abiertas— lo preguntamos **por HTTP**: seis llamadas en paralelo en el camino
+normal —más los respaldos si el período no está cubierto—, en un pool propio, con timeout
+de tres segundos y un **Circuit Breaker por fuente**.
 
-Todo lo que es **período** —lo que pasó en el mes— lo leemos **de eventos**: diez tipos de
-evento de cinco topics de SNS llegan por dos colas SQS y alimentan **nuestra propia base
+Todo lo que es **período** —lo que pasó en el mes— lo leemos **de eventos**: catorce tipos de
+evento de siete topics de SNS llegan por dos colas SQS y alimentan **nuestra propia base
 de lectura**, con una proyección por HU.
 
 Y está el modelo híbrido: si un rango empieza antes de `REPORTES_EVENTOS_DESDE`, no
@@ -86,7 +87,9 @@ saliendo."
 un JSON común con código y mensaje, **sin trazas**.
 
 Propagamos el `X-Correlation-Id` para rastrear una petición de punta a punta, y el JWT
-hacia las fuentes que lo necesitan. Todo el contrato está publicado en **`/docs`** con
+hacia las fuentes que lo necesitan. En producción el endpoint valida el IdToken JWT RS256
+de Cognito (roles FLEET_ADMIN y MANAGEMENT) y el puerto 4297 solo escucha en loopback: el
+tráfico externo entra por Caddy. Todo el contrato está publicado en **`/docs`** con
 OpenAPI."
 
 ### 7 · HU-03 a HU-09 (1:15)
@@ -109,21 +112,22 @@ logs JSON con `correlation_id`. Prometheus y Grafana corren en la máquina de qu
 monitorea, no en la EC2."
 
 ### 9 · Demo en vivo (~2 min)
-Ver `demo/DEMO.md`:
+Ver `demo/DEMO.md`. La diapositiva muestra dos capturas reales: el tablero
+(`http://localhost:4298`) y el contrato (`http://localhost:4297/docs`).
 
 1. `GET /readyz` y `/docs`
-2. Reporte completo con `fuentes_no_disponibles: []`
+2. Reporte completo con `fuentes_no_disponibles: []` (también en el tablero del front)
 3. `./demo/evento-vivo.sh combustible` → el KPI cambia en vivo
 4. `docker stop g10-mock-telemetria` → KPIs en `null`, el resto completo
 5. `?rango=TRIMESTRE` → 400 `RANGO_INVALIDO`
 
 ### 10 · Límites y trabajo futuro (45 s)
 "Sobre límites: los microservicios de los demás equipos **todavía no están desplegados**,
-así que la demo corre contra mocks con el JSON que esperamos. Documentación todavía no
-publica la renovación de documentos ni el paso diario a vencido, y la suscripción de esos
-eventos en local queda pendiente —en AWS real se crea fuera del repositorio—. Y los
-nombres de los bloques `summary` siguen siendo configurables hasta que cada equipo
-confirme su JSON.
+así que la demo corre con mocks sobre el **contrato real del API Gateway**. Documentación
+todavía no publica la renovación de documentos ni el paso diario a vencido; la suscripción
+de esos eventos en local la crea un script de la demo y en AWS real se crea fuera del
+repositorio. Los alias de los bloques `summary` siguen configurables por variable de
+entorno como tolerancia al JSON de cada equipo.
 
 Eso es todo, **preguntas**."
 
@@ -135,7 +139,8 @@ Eso es todo, **preguntas**."
 - **La demo separada:** si el tiempo es justo, la demo va después del guion completo o
   para otro momento; los pasos 3 y 4 de la demo son la prueba viva de las diapositivas 3
   y 5.
-- **Antes de exponer:** `./demo/verificar.sh` en verde, presentación abierta en modo
+- **Antes de exponer:** `./demo/verificar.sh` en verde (incluye el front en el puerto
+  4298), presentación abierta en modo
   presentador, y `/docs` en otra pestaña del navegador por si preguntan por el contrato.
 - **Si preguntan por pruebas:** `mvn verify` con JUnit + JaCoCo, Quality Gate de SonarCloud
   bloquea el merge, y las reglas de `.coderabbit.yaml` revisan la lógica de cada PR.

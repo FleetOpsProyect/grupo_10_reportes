@@ -32,6 +32,10 @@ done
 echo "== API =="
 if curl -sf -m 10 "$API/readyz" >/dev/null; then ok "GET /readyz"; else mal "GET /readyz"; fi
 
+# 2b. Front (tablero visual de la demo)
+FRONT=${FRONT:-http://localhost:4298}
+if curl -sf -m 10 "$FRONT/" >/dev/null; then ok "front (tablero) en $FRONT"; else mal "front no responde en $FRONT"; fi
+
 # 3. Reporte completo
 echo "== Reporte =="
 respuesta=$(curl -sf -m 20 "$API/reportes/disponibilidad?rango=MES_ACTUAL" || true)

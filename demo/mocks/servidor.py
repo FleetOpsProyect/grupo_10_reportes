@@ -72,7 +72,9 @@ NOTIFICACIONES_PERIODO = {
 }
 
 RUTAS: dict[str, dict[str, dict]] = {
-    "vehiculos": {"/vehiculos": VEHICULOS},
+    # Contrato real del API Gateway: la ruta es /vehicles (el /vehiculos viejo
+    # queda como alias por si alguna fuente todavia publica la ruta anterior).
+    "vehiculos": {"/vehicles": VEHICULOS, "/vehiculos": VEHICULOS},
     "asignaciones": {"/assignment/active": ASIGNACIONES},
     "mantenimiento": {"/maintenance": MANTENIMIENTO},
     "telemetria": {"/route": TELEMETRIA},

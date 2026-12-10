@@ -43,7 +43,8 @@ export COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml:demo/docker-comp
 docker compose up --build -d
 ```
 
-Levanta: API + Postgres local + LocalStack + los 7 mocks (uno por microservicio fuente).
+Levanta: API + Postgres local + LocalStack + los 7 mocks (uno por microservicio fuente)
++ el **tablero visual** (`front`).
 La primera vez tarda ~1-3 min (compila la imagen de la API).
 
 ### 4. Sembrar los eventos de ejemplo
@@ -70,6 +71,7 @@ Con la API en marcha (`http://localhost:4297`):
 
 | Qué | URL |
 |---|---|
+| **Tablero visual (front)** | http://localhost:4298 |
 | Swagger / contrato OpenAPI | http://localhost:4297/docs |
 | Salud | http://localhost:4297/readyz |
 | Reporte (mes actual) | http://localhost:4297/reportes/disponibilidad?rango=MES_ACTUAL |
@@ -110,6 +112,7 @@ docker compose start postgres mock-vehiculos mock-asignaciones mock-mantenimient
 | `docker-compose.local.yml` | Extensión local: Postgres de la base de lectura (puerto 5433) |
 | `demo/docker-compose.demo.yml` | Extiende el compose del repo con 7 mocks y la suscripción de `fleetops_document_events` |
 | `demo/mocks/servidor.py` | Mock HTTP con el JSON que la API espera de cada fuente |
+| `demo/front/` | Tablero visual (HTML + nginx con proxy hacia la API) en el puerto 4298 |
 | `demo/localstack/init-demo-documentos.sh` | Suscribe `fleetops_document_events` → `reporting_queue` (solo en local) |
 | `demo/sembrar-eventos.sh` | Publica los eventos de ejemplo con `event_id` fijos (idempotente) |
 | `demo/evento-vivo.sh` | Publica UN evento con `occurred_at = ahora` para verlo llegar en vivo |

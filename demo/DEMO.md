@@ -7,7 +7,7 @@ algo desplegado.
 ## Levantar (2 comandos)
 
 ```bash
-# 1. Stack completo: API + Postgres + LocalStack + 7 mocks
+# 1. Stack completo: API + Postgres + LocalStack + 7 mocks + tablero (front)
 export COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml:demo/docker-compose.demo.yml
 docker compose up --build -d
 
@@ -21,8 +21,14 @@ La API tarda ~30-60 s en estar lista (compila la imagen la primera vez). Comprob
 ./demo/verificar.sh
 ```
 
-`verificar.sh` comprueba contenedores, `/readyz`, que el reporte salga **sin fuentes
-caídas** y que las colas queden vacías. Si falla algo, mira `docker compose logs reporting-api`.
+`verificar.sh` comprueba contenedores, `/readyz`, el **tablero** (front), que el reporte
+salga **sin fuentes caídas** y que las colas queden vacías. Si falla algo, mira
+`docker compose logs reporting-api`.
+
+**Tablero visual (front):** `http://localhost:4298` — página con todos los KPIs del
+contrato en tarjetas, el indicador de `fuentes_no_disponibles` y el selector de rango;
+consume el mismo `GET /reportes/disponibilidad` vía proxy de nginx (sin tocar el código
+del microservicio).
 
 ## La demo en vivo (~3 min)
 
@@ -74,8 +80,9 @@ Paso 3 alternativo: `./demo/evento-vivo.sh vehiculo` (VH-002 bloqueado → cambi
 |---|---|
 | `demo/docker-compose.demo.yml` | Extiende el compose del repo con 7 mocks (uno por fuente) y la suscripción de Documentación en LocalStack |
 | `demo/mocks/servidor.py` | Mock HTTP con el JSON que la API espera de cada fuente (los alias de `reporting.resumen.fuentes`) |
+| `demo/front/` | Tablero visual (HTML + nginx con proxy hacia la API): puerto 4298 |
 | `demo/localstack/init-demo-documentos.sh` | Suscribe `fleetops_document_events` → `reporting_queue` (solo en local; en AWS se crea fuera del repo) |
-| `demo/sembrar-eventos.sh` | Publica ~35 eventos de ejemplo en los 6 topics (HU-03 a HU-09), con `event_id` fijos (idempotente) |
+| `demo/sembrar-eventos.sh` | Publica ~44 eventos de ejemplo en los 7 topics (los 6 de init-aws.sh + fleetops_document_events de la demo; HU-03 a HU-09), con `event_id` fijos (idempotente) |
 | `demo/evento-vivo.sh` | Publica UN evento con `occurred_at = ahora` para verlo llegar en vivo |
 | `demo/demo.sh` | El guion de la demo, paso a paso, con pausas |
 | `demo/verificar.sh` | Chequeo pre-expo: contenedores, `/readyz`, reporte completo, colas vacías |

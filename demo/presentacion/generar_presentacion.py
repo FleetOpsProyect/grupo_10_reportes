@@ -8,6 +8,7 @@ Diez diapositivas para una expo de 7-10 minutos (solo tecnico). Los bullets
 llevan el tiempo sugerido en el titulo de cada seccion; las notas del ponente
 tienen el guion hablado.
 """
+import os
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
@@ -131,7 +132,7 @@ bullets(s, Emu(600000), Emu(1500000), Emu(11000000), Emu(4800000), [
     ("Rango opcional: HOY, SEMANA_ACTUAL, MES_ACTUAL o PERSONALIZADO (en hora de Colombia)", 0),
     ("Estado actual de la flota = lo que pasa AHORA", 0, VERDE),
     ("Período = lo que pasó entre dos fechas", 0, NARANJA),
-    ("La dificultad: esos datos viven en 7 microservicios distintos y en eventos de 5 topics de SNS", 0, ACENTO),
+    ("La dificultad: esos datos viven en 7 microservicios distintos y en eventos de 7 topics de SNS", 0, ACENTO),
     ("Respuesta siempre con todos los campos del contrato; si una fuente falla, sus KPIs van en null", 0),
 ], tam=18)
 notas(s, "45 s. 'El problema: los KPIs gerenciales están repartidos en siete microservicios "
@@ -163,7 +164,7 @@ cuadro(s, Emu(6300000), Emu(1600000), Emu(5400000), Emu(3900000), AZUL_CLARO)
 texto(s, Emu(6500000), Emu(1750000), Emu(5000000), Emu(5000000),
       "PERÍODO → EVENTOS", tam=20, negrita=True, color=NARANJA)
 bullets(s, Emu(6500000), Emu(2300000), Emu(5000000), Emu(3100000), [
-    ("10 eventos de 5 topics de SNS", 0),
+    ("14 eventos de 7 topics de SNS", 0),
     ("Colas: reporting_queue + reporting_notifications_queue.fifo", 1, GRIS),
     ("Base de lectura propia (PostgreSQL/Neon) con Flyway", 0),
     ("Una proyección por HU, con control de orden (version / occurred_at)", 0),
@@ -175,9 +176,10 @@ texto(s, Emu(500000), Emu(5700000), Emu(11200000), Emu(600000),
       tam=15, color=ACENTO, alinear=PP_ALIGN.CENTER)
 notas(s, "1:30 — la diapositiva central. 'Acá está el diseño. Todo lo que es estado "
          "actual —cuántos vehículos hay, cuántas órdenes abiertas— lo preguntamos por "
-         "HTTP a los siete microservicios, en paralelo, con un Circuit Breaker por fuente. "
-         "Todo lo que es período —lo que pasó en el mes— lo leemos de eventos: diez tipos "
-         "de evento de cinco topics de SNS llegan por dos colas SQS y alimentan nuestra "
+         "HTTP: seis llamadas en paralelo en el camino normal —más los respaldos si el "
+         "período no está cubierto—, con un Circuit Breaker por fuente. "
+         "Todo lo que es período —lo que pasó en el mes— lo leemos de eventos: catorce tipos "
+         "de evento de siete topics de SNS llegan por dos colas SQS y alimentan nuestra "
          "propia base de lectura, una proyección por HU. Si un rango empieza antes de "
          "REPORTES_EVENTOS_DESDE, no tenemos eventos y el período sale por HTTP como "
          "respaldo. Por eso la respuesta trae periodo.cubierto_por_eventos: el contrato "
@@ -189,7 +191,7 @@ notas(s, "1:30 — la diapositiva central. 'Acá está el diseño. Todo lo que e
 s = nueva()
 titulo_diapositiva(s, "Flujo de eventos: de SNS a la proyección", "3 · 1:15")
 bullets(s, Emu(600000), Emu(1500000), Emu(11000000), Emu(4700000), [
-    ("SNS (5 topics) → filtros por message attribute event_type → 2 colas SQS", 0, ACENTO),
+    ("SNS (7 topics) → filtros por message attribute event_type → 2 colas SQS", 0, ACENTO),
     ("reporting_queue (estándar) · reporting_notifications_queue.fifo (alertas, orden por grupo)", 1, GRIS),
     ("Consumidor con long polling; un hilo por cola", 0),
     ("Sobre común: event_id, event_type, occurred_at, source, data (Tolerant Reader)", 0),
@@ -200,12 +202,14 @@ bullets(s, Emu(600000), Emu(1500000), Emu(11000000), Emu(4700000), [
 ], tam=17)
 notas(s, "1:15. 'El recorrido de un evento: nace en el microservicio publicador, pasa por "
          "SNS, que filtra por el atributo event_type —así cada cola solo recibe los eventos "
-         "que le interesan—, y llega a nuestras dos colas SQS. El consumidor usa long "
+         "que le interesan—, y llega a nuestras dos colas SQS: una estándar y una FIFO para "
+         "alertas, donde el orden por grupo importa. El consumidor usa long "
          "polling. Cada mensaje trae un sobre común con un event_id, que es la clave de "
          "idempotencia: el cambio en la proyección y el registro en eventos_procesados van "
          "en la misma transacción, así un evento repetido no se aplica dos veces. Un mensaje "
          "mal formado va a la DLQ con el motivo —nunca se pierde— y un error transitorio lo "
-         "reintenta SQS. Y hay control de orden: los eventos fuera de orden se descartan.'")
+         "reintenta SQS hasta tres veces. Y hay control de orden: los eventos fuera de orden "
+         "se descartan —con version_number en vehículos y occurred_at en documentos—.'")
 
 # ---------------------------------------------------------------------------
 # 5 · Resiliencia
@@ -240,14 +244,17 @@ bullets(s, Emu(600000), Emu(1500000), Emu(11000000), Emu(4700000), [
     ("Errores con JSON común: 400 RANGO_INVALIDO · 405 · 503 · 500 sin trazas", 0),
     ("X-Correlation-Id en cada request y propagado hacia las fuentes", 0, GRIS),
     ("Authorization: Bearer <JWT> propagado de forma segura a las fuentes HTTP", 0, GRIS),
+    ("Seguridad (prod): IdToken JWT RS256 de Cognito en /reportes/** · 4297 solo loopback", 0, GRIS),
     ("Contrato OpenAPI publicado en /docs (Swagger UI)", 0, VERDE),
 ], tam=17)
 notas(s, "1:00. 'El contrato es un solo GET con un parámetro rango opcional. La respuesta "
          "siempre trae periodo, fuentes_no_disponibles, fecha_generacion y todos los KPIs "
          "del contrato. Los errores usan un JSON común con código y mensaje, sin trazas. "
          "Propagamos el X-Correlation-Id para poder rastrear una petición de punta a punta, "
-         "y el JWT hacia las fuentes que lo necesitan. Todo el contrato está publicado en "
-         "/docs con OpenAPI.'")
+         "y el JWT hacia las fuentes que lo necesitan. En producción el endpoint valida "
+         "el IdToken JWT RS256 de Cognito (roles FLEET_ADMIN y MANAGEMENT) y el puerto "
+         "4297 solo escucha en loopback: el tráfico externo entra por Caddy. Todo el "
+         "contrato está publicado en /docs con OpenAPI.'")
 
 # ---------------------------------------------------------------------------
 # 7 · Tabla de HUs
@@ -322,15 +329,41 @@ notas(s, "1:00. 'De operación: el pipeline de CI corre las pruebas con cobertur
 # ---------------------------------------------------------------------------
 s = nueva()
 cuadro(s, 0, 0, ANCHO, ALTO, RGBColor(0x08, 0x1C, 0x30))
-cuadro(s, 0, Emu(2700000), ANCHO, Emu(130000), ACENTO)
-texto(s, Emu(700000), Emu(1700000), Emu(10800000), Emu(900000),
-      "Demo en vivo", tam=48, negrita=True, alinear=PP_ALIGN.CENTER)
-texto(s, Emu(700000), Emu(3100000), Emu(10800000), Emu(1600000),
-      "1 · Reporte completo\n2 · Evento en vivo: SNS → SQS → proyección → KPI cambia\n"
-      "3 · Se cae una fuente → Circuit Breaker → KPIs en null",
-      tam=22, color=GRIS, alinear=PP_ALIGN.CENTER)
-notas(s, "Transición a la demo (~2 min). Ver demo/DEMO.md. Antes de empezar, dejar el "
-         "stack levantado y ./demo/verificar.sh en verde.")
+cuadro(s, 0, 0, ANCHO, Emu(1150000), AZUL_CLARO)
+cuadro(s, 0, Emu(1150000), ANCHO, Emu(46000), ACENTO)
+texto(s, Emu(500000), Emu(300000), Emu(7000000), Emu(700000),
+      "Demo en vivo", tam=34, negrita=True)
+texto(s, Emu(7800000), Emu(380000), Emu(3900000), Emu(500000),
+      "~2 min · ver demo/DEMO.md", tam=15, color=ACENTO, alinear=PP_ALIGN.RIGHT)
+
+# Capturas reales de la demo (demo/presentacion/capturas/*.png).
+_capturas = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capturas")
+_ancho_img = Emu(5500000)          # 1600x1000 → alto 3437500
+for _archivo, _x in (("dashboard.png", 500000), ("swagger.png", 6200000)):
+    _ruta = os.path.join(_capturas, _archivo)
+    if os.path.exists(_ruta):
+        s.shapes.add_picture(_ruta, Emu(_x), Emu(1500000), width=_ancho_img)
+    else:   # si falta la captura, queda un recuadro con el nombre del archivo
+        cuadro(s, Emu(_x), Emu(1500000), _ancho_img, Emu(3437500), AZUL_CLARO)
+        texto(s, Emu(_x), Emu(3050000), _ancho_img, Emu(400000),
+              _archivo, tam=16, color=GRIS, alinear=PP_ALIGN.CENTER)
+texto(s, Emu(500000), Emu(5000000), Emu(5500000), Emu(400000),
+      "localhost:4298 · tablero con todos los KPIs", tam=14, color=GRIS,
+      alinear=PP_ALIGN.CENTER)
+texto(s, Emu(6200000), Emu(5000000), Emu(5500000), Emu(400000),
+      "localhost:4297/docs · contrato OpenAPI", tam=14, color=GRIS,
+      alinear=PP_ALIGN.CENTER)
+texto(s, Emu(500000), Emu(5550000), Emu(11200000), Emu(1000000),
+      "1 · Reporte completo (verificar.sh en verde)   ·   2 · Evento en vivo: "
+      "SNS → SQS → proyección → KPI cambia   ·   3 · Fuente caída → Circuit Breaker → "
+      "KPIs en null", tam=16, color=BLANCO, alinear=PP_ALIGN.CENTER)
+notas(s, "Transición a la demo (~2 min). Ver demo/DEMO.md. Antes de empezar: stack "
+         "levantado y ./demo/verificar.sh en verde. El tablero de la izquierda es el front "
+         "de la demo (http://localhost:4298): consume el mismo GET /reportes/disponibilidad "
+         "y muestra las cifras del contrato en tarjetas, con fuentes_no_disponibles en "
+         "verde. A la derecha, /docs con el contrato OpenAPI. Los pasos en vivo son los "
+         "mismos de siempre: reporte completo, evento que cambia un KPI, y una fuente "
+         "apagada que deja sus KPIs en null sin tumbar el resto.")
 
 # ---------------------------------------------------------------------------
 # 10 · Limites y trabajo futuro
@@ -338,21 +371,21 @@ notas(s, "Transición a la demo (~2 min). Ver demo/DEMO.md. Antes de empezar, de
 s = nueva()
 titulo_diapositiva(s, "Límites y trabajo futuro", "8 · 45 s")
 bullets(s, Emu(600000), Emu(1500000), Emu(11000000), Emu(4700000), [
-    ("Los otros microservicios aún no están desplegados: en la demo se usan mocks", 0, NARANJA),
+    ("Los otros microservicios aún no están desplegados: la demo corre con mocks sobre el contrato real del API Gateway", 0, NARANJA),
     ("G1 todavía no publica document_renewed_event ni el paso diario a EXPIRED (HU-DOC-07)", 0),
-    ("La suscripción de fleetops_document_events se crea fuera del repo (falta en init-aws.sh en local)", 0, GRIS),
-    ("Los alias de los bloques summary siguen configurables hasta que cada equipo confirme su JSON", 0, GRIS),
+    ("La suscripción de fleetops_document_events la crea la demo (init-demo-documentos.sh); en AWS se crea fuera del repo", 0, GRIS),
+    ("Los alias de los bloques summary siguen configurables por variable de entorno (tolerancia al JSON de cada equipo)", 0, GRIS),
     ("Siguiente: cerrar HUs pendientes y pasar los respaldos HTTP a solo eventos", 0, ACENTO),
 ], tam=17)
 texto(s, Emu(600000), Emu(5700000), Emu(11000000), Emu(600000),
       "¡Gracias!  ·  Preguntas", tam=26, negrita=True, color=ACENTO, alinear=PP_ALIGN.CENTER)
 notas(s, "45 s. 'Sobre límites: los microservicios de los demás equipos todavía no están "
-         "desplegados, así que la demo corre contra mocks con el JSON que esperamos. "
-         "Documentación todavía no publica la renovación de documentos ni el paso diario a "
-         "vencido, y la suscripción de esos eventos en local queda pendiente —en AWS real se "
-         "crea fuera del repositorio—. Los nombres de los bloques summary son configurables "
-         "por variable de entorno hasta que cada equipo confirme su JSON. Eso es todo, "
-         "preguntas.'")
+         "desplegados, así que la demo corre con mocks sobre el contrato real del API "
+         "Gateway. Documentación todavía no publica la renovación de documentos ni el "
+         "paso diario a vencido; la suscripción de esos eventos en local la crea un "
+         "script de la demo y en AWS real se crea fuera del repositorio. Los alias de los "
+         "bloques summary siguen configurables por variable de entorno como tolerancia "
+         "al JSON de cada equipo. Eso es todo, preguntas.'")
 
 salida = __file__.rsplit("/", 1)[0] + "/G10_presentacion.pptx"
 prs.save(salida)
