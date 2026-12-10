@@ -64,6 +64,38 @@ class ProyeccionMantenimientoTest {
     }
 
     @Test
+    void aceptaElIdentificadorComoMaintenanceIdTalComoLoPublicaMantenimiento() {
+        manejador.aplicar(new SobreEvento("e-g3", "maintenance_completed_event",
+                OffsetDateTime.parse("2026-12-09T21:25:00Z"), "maintenance", null, json.readTree("""
+                        {"maintenance_id":"33333333-3333-4333-8333-333333333333",
+                         "vehicle_id":"44444444-4444-4444-8444-444444444444",
+                         "maintenance_type":"PREVENTIVO","completed_at":"2026-12-09T21:25:00Z"}""")));
+
+        assertThat(jdbc.queryForObject("SELECT maintenance_order_id FROM proyeccion_mantenimiento", String.class))
+                .isEqualTo("33333333-3333-4333-8333-333333333333");
+    }
+
+    @Test
+    void sinIdentificadorDeOrdenEsInvalido() {
+        var evento = new SobreEvento("e", "maintenance_completed_event", OffsetDateTime.now(), "maintenance", null,
+                json.readTree("{\"vehicle_id\":\"V\",\"maintenance_type\":\"PREVENTIVE\","
+                        + "\"completed_at\":\"2026-12-09T21:25:00Z\"}"));
+
+        assertThatThrownBy(() -> manejador.aplicar(evento)).isInstanceOf(MensajeInvalidoException.class)
+                .hasMessageContaining("maintenance_order_id");
+    }
+
+    @Test
+    void unIdentificadorQueNoEsCadenaEsInvalido() {
+        var evento = new SobreEvento("e", "maintenance_completed_event", OffsetDateTime.now(), "maintenance", null,
+                json.readTree("{\"maintenance_id\":true,\"vehicle_id\":\"V\",\"maintenance_type\":\"PREVENTIVE\","
+                        + "\"completed_at\":\"2026-12-09T21:25:00Z\"}"));
+
+        assertThatThrownBy(() -> manejador.aplicar(evento)).isInstanceOf(MensajeInvalidoException.class)
+                .hasMessageContaining("maintenance_id");
+    }
+
+    @Test
     void sinCompletedAtEsInvalido() {
         var evento = new SobreEvento("e", "maintenance_completed_event", OffsetDateTime.now(), "maintenance", null,
                 json.readTree("{\"maintenance_order_id\":\"o\",\"vehicle_id\":\"V\",\"maintenance_type\":\"PREVENTIVE\"}"));
